@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="v3_4b_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F1F5F9" />
+    </linearGradient>
+    <linearGradient id="v3_4b_loft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="55%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="v3_4b_duer" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#v3_4b_bg)" stroke="#E2E8F0" stroke-width="2" />
+  <path d="M22 52 L55 23 L88 52 V85 C88 90 84 94 79 94 H31 C26 94 22 90 22 85 Z" fill="#FFFFFF" stroke="url(#v3_4b_loft)" stroke-width="6" stroke-linejoin="round" />
+  <g fill="url(#v3_4b_loft)">
+    <rect x="33" y="66" width="5.2" height="18" rx="2.6" />
+    <rect x="42.5" y="71" width="5.2" height="13" rx="2.6" />
+    <rect x="52" y="57" width="5.2" height="27" rx="2.6" />
+    <rect x="61.5" y="71" width="5.2" height="13" rx="2.6" />
+    <rect x="71" y="66" width="5.2" height="18" rx="2.6" />
+  </g>
+  <path d="M16 41 V49 C16 50.3 14.8 51.2 13.4 51.2 C12 51.2 10.8 50.3 10.8 49 C10.8 47.7 12 46.8 13.4 46.8 C14 46.8 14.5 47 14.8 47.3 V41 Z" fill="#FDBA74" opacity="0.85" />
+  <circle cx="96" cy="36" r="4.5" fill="#F97316" />
+  <path d="M99.8 36 V23 C104 24.5 107 28 105.5 33.5" fill="none" stroke="#F97316" stroke-width="2.8" stroke-linecap="round" />
+
+  <circle cx="72" cy="62" r="8.5" fill="url(#v3_4b_duer)" stroke="#FFFFFF" stroke-width="2.8" />
+  <circle cx="104" cy="62" r="8.5" fill="url(#v3_4b_duer)" stroke="#FFFFFF" stroke-width="2.8" />
+  <circle cx="88" cy="86" r="29" fill="url(#v3_4b_duer)" stroke="#FFFFFF" stroke-width="3.8" />
+
+  <path d="M77 76 H84 A11 11 0 0 1 84 98 H77 Z" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round" />
+
+  <circle cx="108" cy="74" r="11.5" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2.5" />
+  <circle cx="108" cy="70.5" r="3.1" fill="#FFFFFF" />
+  <path d="M102.6 79.2 C102.6 76.2 105 74.7 108 74.7 C111 74.7 113.4 76.2 113.4 79.2" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" />
+</svg>

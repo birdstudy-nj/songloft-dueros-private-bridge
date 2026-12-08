@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小度私人桥接器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--md-on-surface, #1f2937);
+      background: var(--md-background, #f8fafc);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    .app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--md-surface, #ffffff);
+      border-bottom: 1px solid var(--md-outline-variant, #e2e8f0);
+      padding: 12px 20px;
+    }
+    .app-bar-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      display: block;
+      flex-shrink: 0;
+    }
+    .app-bar h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--md-on-surface, #111827);
+    }
+
+    .version-badge {
+      margin-left: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--md-on-surface-variant, #94a3b8);
+      line-height: 1;
+      vertical-align: baseline;
+    }
+    .main-content {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+    }
+
+    .card {
+      background: var(--md-surface, #ffffff);
+      border: 1px solid var(--md-outline-variant, #e2e8f0);
+      border-radius: var(--md-radius-md, 12px);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h3 {
+      margin: 0 0 12px 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--md-on-surface, #111827);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .row:last-child { margin-bottom: 0; }
+
+    /* 统一按钮样式 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      border-radius: var(--md-radius-sm, 8px);
+      border: 1px solid var(--md-outline, #cbd5e1);
+      background: var(--md-surface, #ffffff);
+      color: var(--md-on-surface, #334155);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      user-select: none;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .btn:hover {
+      background: var(--md-surface-container-high, #f1f5f9);
+      border-color: var(--md-on-surface-variant, #94a3b8);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--md-primary, #2563eb);
+      color: var(--md-on-primary, #ffffff);
+      border-color: var(--md-primary, #2563eb);
+    }
+    .btn-primary:hover {
+      filter: brightness(0.93);
+      background: var(--md-primary, #2563eb);
+      border-color: var(--md-primary, #2563eb);
+    }
+
+    .btn-danger-outline {
+      background: var(--md-surface, #ffffff);
+      color: #dc2626;
+      border-color: #fca5a5;
+    }
+    .btn-danger-outline:hover {
+      background: #fef2f2;
+      border-color: #dc2626;
+    }
+
+    /* 渐变提醒按钮（右对齐） */
+    .btn-guide {
+      margin-left: auto;
+      color: #ffffff;
+      border: none;
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 55%, #ea580c 100%);
+      box-shadow: 0 2px 8px rgba(249, 115, 22, 0.32);
+    }
+
+    .btn-guide:hover {
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 55%, #ea580c 100%);
+      filter: brightness(1.06);
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.42);
+    }
+
+    .btn-edit-skill {
+      color: #1d4ed8;
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+    .btn-edit-skill:hover {
+      background: #dbeafe;
+      border-color: #2563eb;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    /* 表单项 */
+    .form-field {
+      margin-bottom: 12px;
+    }
+    .form-field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--md-on-surface, #334155);
+      margin-bottom: 6px;
+    }
+    .field-hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--md-on-surface-variant, #64748b);
+      margin-left: 6px;
+    }
+    .kw-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) {
+      .kw-grid { grid-template-columns: 1fr; }
+    }
+
+    .input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--md-radius-sm, 8px);
+      border: 1px solid var(--md-outline, #cbd5e1);
+      background: var(--md-surface, #ffffff);
+      color: var(--md-on-surface, #111827);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus {
+      border-color: var(--md-primary, #2563eb);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .url-box {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: var(--md-radius-sm, 8px);
+      background: var(--md-surface-container-highest, #f1f5f9);
+      border: 1px solid var(--md-outline-variant, #e2e8f0);
+      color: var(--md-primary, #1d4ed8);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--md-on-surface-variant, #64748b);
+      line-height: 1.6;
+    }
+    .err-banner {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    /* 播放状态 */
+    .queue-box {
+      border: 1px solid var(--md-outline-variant, #e2e8f0);
+      border-radius: var(--md-radius-sm, 8px);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      line-height: 1.7;
+      background: var(--md-surface-container-low, #f8fafc);
+    }
+    .queue-box:last-child { margin-bottom: 0; }
+    .warn-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #fef3c7;
+      color: #92400e;
+      margin-left: 6px;
+    }
+
+    /* 自动刷新状态徽标 */
+    .poll-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      color: #15803d;
+      cursor: pointer;
+      user-select: none;
+    }
+    .poll-pill.paused {
+      border-color: #fed7aa;
+      background: #fff7ed;
+      color: #c2410c;
+    }
+    .poll-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .poll-pill.paused .poll-dot { background: #f97316; }
+
+    /* 诊断日志 */
+    .log-item {
+      border: 1px solid var(--md-outline-variant, #e2e8f0);
+      border-radius: var(--md-radius-sm, 8px);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: var(--md-surface, #ffffff);
+    }
+    .log-item.has-error {
+      border-color: #dc2626;
+      background: rgba(220, 38, 38, 0.03);
+    }
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--md-on-surface-variant, #64748b);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--md-primary-container, #dbeafe);
+      color: var(--md-on-primary-container, #1e40af);
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .badge-err { background: #fee2e2; color: #b91c1c; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+
+    .action-banner {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--md-on-surface, #111827);
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--md-surface-container-high, #f1f5f9);
+      margin-bottom: 8px;
+    }
+    .error-box {
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      background: #fee2e2;
+      color: #991b1b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+      white-space: pre-wrap;
+      border-left: 4px solid #dc2626;
+    }
+    .steps-list {
+      margin: 0 0 8px 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--md-on-surface-variant, #475569);
+      line-height: 1.6;
+    }
+    .kv-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12px;
+      color: var(--md-on-surface-variant, #64748b);
+      margin-bottom: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .audio-link {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      word-break: break-all;
+      margin-bottom: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--md-surface-container-highest, #f1f5f9);
+    }
+    .audio-link a { color: var(--md-primary, #2563eb); text-decoration: underline; }
+    .log-item pre {
+      margin: 6px 0 0 0;
+      padding: 10px;
+      border-radius: 6px;
+      background: var(--md-surface-container-high, #f1f5f9);
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 320px;
+    }
+    details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--md-primary, #2563eb);
+      margin-top: 6px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="app-bar-inner">
+      <div class="brand">
+        <img class="brand-icon" src="./static/icon.svg" alt="小度私人桥接器" />
+        <h1>小度私人桥接器<span class="version-badge">v0.3.0</span></h1>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section class="card">
+      <h3>1. 百度小度部署地址</h3>
+      <div id="webhookUrl" class="url-box">加载中...</div>
+      <div id="tokenError" class="err-banner"></div>
+      <div class="row">
+        <button id="copyBtn" class="btn btn-primary" type="button">复制部署地址</button>
+        <button id="renewBtn" class="btn btn-danger-outline" type="button">重新生成永久Token</button>
+        <a id="guideLink" class="btn btn-guide" href="./static/guide.html" target="_blank" rel="noopener">
+          小度技能配置说明 ↗
+        </a>
+        <a id="editSkillLink" class="btn btn-edit-skill" href="#" target="_blank" rel="noopener" style="display:none;">
+          编辑小度技能 ↗
+        </a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>2. 基础与口令配置</h3>
+      <div class="form-field">
+        <label for="publicBaseUrl">公网 HTTPS 域名</label>
+        <input id="publicBaseUrl" class="input" placeholder="例如 https://n.esun21.cn:11333" />
+      </div>
+
+      <div class="kw-grid">
+        <div class="form-field" style="margin-bottom:0;">
+          <label for="songKeywords">播放歌曲口令<span class="field-hint">可填多个，逗号分隔</span></label>
+          <input id="songKeywords" class="input" placeholder="默认：歌曲" />
+        </div>
+        <div class="form-field" style="margin-bottom:0;">
+          <label for="playlistKeywords">播放歌单口令<span class="field-hint">可填多个，逗号分隔</span></label>
+          <input id="playlistKeywords" class="input" placeholder="默认：歌单" />
+        </div>
+        <div class="form-field" style="margin-bottom:0;">
+          <label for="artistKeywords">播放歌手口令<span class="field-hint">可填多个，逗号分隔</span></label>
+          <input id="artistKeywords" class="input" placeholder="默认：歌手" />
+        </div>
+      </div>
+
+      <div class="row" style="justify-content: flex-end;">
+        <button id="saveCfgBtn" class="btn btn-primary" type="button">保存配置</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <h3 style="margin:0;">3. 播放状态</h3>
+        <button id="clearQueueBtn" class="btn btn-sm" type="button">清空队列缓存</button>
+      </div>
+      <div id="queueContainer" class="meta">加载中...</div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+        <div class="row" style="margin:0; gap:10px;">
+          <h3 style="margin:0;">4. 百度回调全量诊断日志（最近 50 条）</h3>
+          <span id="pollStatus" class="poll-pill" title="点击可手动暂停或恢复自动刷新">
+            <span class="poll-dot"></span>
+            <span id="pollStatusText">自动刷新中</span>
+          </span>
+        </div>
+        <button id="clearLogsBtn" class="btn btn-sm" type="button">清空日志</button>
+      </div>
+      <div id="logsContainer">加载中...</div>
+    </section>
+
+    <section class="card">
+      <h3>5. 项目与反馈</h3>
+      <div class="row">
+        <a
+          class="btn"
+          href="https://github.com/birdstudy-nj/songloft-dueros-private-bridge"
+          target="_blank"
+          rel="noopener"
+        >
+          GitHub仓库 ↗
+        </a>
+        <a
+          class="btn"
+          href="https://github.com/birdstudy-nj/songloft-dueros-private-bridge/issues"
+          target="_blank"
+          rel="noopener"
+        >
+          提交Issue反馈 ↗
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const { apiGet, apiPost } = window.SongloftPlugin;
+    let currentPat = null;
+
+    let currentApplicationId = '';
+
+    // 轮询与防打断状态
+    let isFetchingLogs = false;
+    let manualPaused = false;
+    let pauseUntil = 0;
+    let lastLogsSignature = '';
+    let lastQueuesSignature = '';
+    const openDetailKeys = new Set();
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatMs(ms) {
+      const num = Number(ms || 0);
+      if (!num || num <= 0) return '00:00';
+      const totalSec = Math.floor(num / 1000);
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function showTokenError(msg) {
+      const el = document.getElementById('tokenError');
+      if (msg) {
+        el.textContent = msg;
+        el.style.display = 'block';
+      } else {
+        el.textContent = '';
+        el.style.display = 'none';
+      }
+    }
+
+    function renderWebhookUrl() {
+      const base = (document.getElementById('publicBaseUrl').value || window.location.origin).replace(/\/+$/, '');
+      const token = currentPat?.token || '';
+      const url = `${base}/api/v1/jsplugin/dueros-private-bridge/webhook?access_token=${token}`;
+      document.getElementById('webhookUrl').textContent = token ? url : '未获取到永久 Token';
+    }
+
+    function renderEditSkillLink() {
+      const el = document.getElementById('editSkillLink');
+      if (!el) return;
+      if (currentApplicationId) {
+        el.href = `https://dueros.baidu.com/dbp/debug/index#/?botId=${encodeURIComponent(currentApplicationId)}`;
+        el.style.display = 'inline-flex';
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+    function updateGuideLink() {
+      const urlText = document.getElementById('webhookUrl').textContent || '';
+      const validUrl = urlText.startsWith('http') ? urlText : '';
+      const guideData = {
+        webhookUrl: validUrl,
+        applicationId: currentApplicationId,
+        songKeywords: document.getElementById('songKeywords').value.trim() || '歌曲',
+        playlistKeywords: document.getElementById('playlistKeywords').value.trim() || '歌单',
+        artistKeywords: document.getElementById('artistKeywords').value.trim() || '歌手',
+      };
+      try {
+        localStorage.setItem('dueros_bridge_guide_data', JSON.stringify(guideData));
+      } catch {}
+      const link = document.getElementById('guideLink');
+      if (link) {
+        const baseHref = (link.getAttribute('href') || './guide.html').split('#')[0];
+        link.href = `${baseHref}#data=${encodeURIComponent(JSON.stringify(guideData))}`;
+      }
+    }
+
+    function syncApplicationId(appId) {
+      const normalized = String(appId || '').trim();
+      if (normalized !== currentApplicationId) {
+        currentApplicationId = normalized;
+        renderEditSkillLink();
+        updateGuideLink();
+      }
+    }
+
+    function renderWebhookUrl() {
+      const base = (document.getElementById('publicBaseUrl').value || window.location.origin).replace(/\/+$/, '');
+      const token = currentPat?.token || '';
+      const url = `${base}/api/v1/jsplugin/dueros-private-bridge/webhook?access_token=${token}`;
+      document.getElementById('webhookUrl').textContent = token ? url : '未获取到永久 Token';
+      updateGuideLink();
+    }
+
+    async function loadStatus() {
+      showTokenError('');
+      try {
+        const res = await apiGet('/api/status');
+        currentPat = res.pat;
+
+        const baseInput = document.getElementById('publicBaseUrl');
+        const songInput = document.getElementById('songKeywords');
+        const playlistInput = document.getElementById('playlistKeywords');
+        const artistInput = document.getElementById('artistKeywords');
+
+        const savedBase = res.config?.publicBaseUrl || '';
+        songInput.value = res.config?.songKeywords || '歌曲';
+        playlistInput.value = res.config?.playlistKeywords || '歌单';
+        artistInput.value = res.config?.artistKeywords || '歌手';
+
+        if (!savedBase && window.location.origin) {
+          baseInput.value = window.location.origin;
+          await apiPost('/api/config', {
+            publicBaseUrl: window.location.origin,
+            songKeywords: songInput.value,
+            playlistKeywords: playlistInput.value,
+            artistKeywords: artistInput.value,
+          });
+        } else {
+          baseInput.value = savedBase || window.location.origin;
+        }
+
+        renderWebhookUrl();
+        syncApplicationId(res.applicationId);
+      } catch (e) {
+        document.getElementById('webhookUrl').textContent = '加载部署地址失败';
+        showTokenError(`Token 初始化失败：${e.message || e}`);
+      }
+    }
+
+    function renderQueues(queues) {
+      const sig = JSON.stringify(queues || {});
+      if (sig === lastQueuesSignature) return;
+      lastQueuesSignature = sig;
+
+      const qContainer = document.getElementById('queueContainer');
+      const entries = Object.entries(queues || {});
+      if (entries.length === 0) {
+        qContainer.innerHTML = '<div class="meta">当前没有活动中的播放队列。</div>';
+        return;
+      }
+
+      qContainer.innerHTML = entries.map(([devId, q]) => {
+        const songs = q.songs || [];
+        const curIdx = q.currentIndex || 0;
+        const cur = songs[curIdx];
+        const preview = songs.slice(0, 8).map((s, idx) => {
+          const mark = idx === curIdx ? '▶ ' : '';
+          const style = idx === curIdx ? 'font-weight:700;color:var(--md-primary, #2563eb);' : '';
+          return `<span style="${style}">${mark}#${idx + 1} ${escapeHtml(s.title)}</span>`;
+        }).join(' ｜ ');
+
+        let faultBadge = '';
+        if (q.retriedCurrent) {
+          faultBadge += '<span class="warn-pill">L1 已重试</span>';
+        }
+        if ((q.failCount || 0) > 0) {
+          faultBadge += `<span class="warn-pill">L2 连续跳歌 ${q.failCount}/3</span>`;
+        }
+
+        return `
+          <div class="queue-box">
+            <div>
+              <strong>${escapeHtml(q.label)}</strong>${faultBadge}
+              <span class="meta" style="margin-left:8px;">设备 <code>${escapeHtml(devId.slice(0, 10))}...</code></span>
+            </div>
+            <div>
+              进度：第 <strong>${curIdx + 1} / ${songs.length}</strong> 首
+              ｜ 当前曲目：<strong>${escapeHtml(cur?.title || '无')}</strong>
+              ${q.lastOffsetMs > 0 ? ` ｜ 暂停断点：<code>${formatMs(q.lastOffsetMs)}</code>` : ''}
+            </div>
+            <div class="meta" style="margin-top:4px;">列表预览：${preview}${songs.length > 8 ? ' ...' : ''}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getLogKey(item, idx) {
+      return String(item.requestId || item.requestBody?.request?.requestId || `${item.time}_${item.reqType}_${idx}`);
+    }
+
+    function renderLogs(logs) {
+      const list = logs || [];
+      const sig = `${list.length}|${list.slice(0, 3).map((x, i) => `${getLogKey(x, i)}:${x.pluginAction}`).join(',')}`;
+      if (sig === lastLogsSignature) return;
+      lastLogsSignature = sig;
+
+      const container = document.getElementById('logsContainer');
+
+      // 保留当前已展开的 JSON 面板
+      container.querySelectorAll('details[data-detail-key]').forEach((el) => {
+        const key = el.getAttribute('data-detail-key');
+        if (!key) return;
+        if (el.open) openDetailKeys.add(key);
+        else openDetailKeys.delete(key);
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="meta">暂无百度回调记录。唤醒小度技能后，日志会自动实时显示在这里。</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => {
+        const logKey = getLogKey(item, idx);
+        const reqDetailKey = `${logKey}:req`;
+        const resDetailKey = `${logKey}:res`;
+        const reqOpen = openDetailKeys.has(reqDetailKey) ? ' open' : '';
+        const resOpen = openDetailKeys.has(resDetailKey) ? ' open' : '';
+
+        const hasErr = Boolean(item.errorType || item.errorMessage || item.reqType === 'AudioPlayer.PlaybackFailed');
+        const badgeCls = hasErr
+          ? 'badge badge-err'
+          : item.reqType === 'AudioPlayer.PlaybackStarted'
+            ? 'badge badge-ok'
+            : 'badge';
+
+        const stepsHtml = Array.isArray(item.steps) && item.steps.length > 0
+          ? `<ul class="steps-list">${item.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul>`
+          : '';
+
+        const errHtml = (item.errorType || item.errorMessage)
+          ? `<div class="error-box"><strong>错误类型: ${escapeHtml(item.errorType || 'ERROR')}</strong>\n${escapeHtml(item.errorMessage || '(无详细报错文本)')}</div>`
+          : '';
+
+        const audioHtml = item.audioUrl
+          ? `<div class="audio-link">下发音频流：<a href="${escapeHtml(item.audioUrl)}" target="_blank" rel="noopener">点击测试播放</a><br/><code>${escapeHtml(item.audioUrl)}</code></div>`
+          : '';
+
+        const speechHtml = item.speechText
+          ? `<div class="meta" style="margin-bottom:6px;">播报话术：<strong>${escapeHtml(item.speechText)}</strong></div>`
+          : '';
+
+        return `
+          <div class="log-item ${hasErr ? 'has-error' : ''}">
+            <div class="log-head">
+              <span>
+                <span class="${badgeCls}">${escapeHtml(item.reqType)}</span>
+                ${item.rawQuery ? ` 原话: <strong>${escapeHtml(item.rawQuery)}</strong>` : ''}
+                ${item.intentName ? ` ｜ 意图: <code>${escapeHtml(item.intentName)}</code>` : ''}
+                ${item.slotValue ? ` ｜ 槽位: <strong>${escapeHtml(item.slotValue)}</strong>` : ''}
+              </span>
+              <span>${escapeHtml(item.time)}</span>
+            </div>
+
+            ${item.pluginAction ? `<div class="action-banner">插件动作：${escapeHtml(item.pluginAction)}</div>` : ''}
+            ${errHtml}
+            ${stepsHtml}
+            ${speechHtml}
+            ${audioHtml}
+
+            <div class="kv-grid">
+              <span>deviceId: ${escapeHtml((item.deviceId || '-').slice(0, 12))}...</span>
+              ${item.reqToken ? `<span>事件Token: ${escapeHtml(item.reqToken)}</span>` : ''}
+              ${item.offsetMs ? `<span>进度: ${formatMs(item.offsetMs)}</span>` : ''}
+              ${item.playerActivity ? `<span>播放器状态: ${escapeHtml(item.playerActivity)}</span>` : ''}
+            </div>
+
+            <details data-detail-key="${escapeHtml(reqDetailKey)}"${reqOpen}>
+              <summary>展开查看百度原始请求 JSON</summary>
+              <pre>${escapeHtml(JSON.stringify(item.requestBody, null, 2))}</pre>
+            </details>
+            <details data-detail-key="${escapeHtml(resDetailKey)}"${resOpen}>
+              <summary>展开查看插件返回给百度的 JSON</summary>
+              <pre>${escapeHtml(JSON.stringify(item.responseBody, null, 2))}</pre>
+            </details>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function fetchLogsAndQueues(force = false) {
+      if (isFetchingLogs) return;
+      if (!force && (manualPaused || Date.now() < pauseUntil)) return;
+
+      isFetchingLogs = true;
+      try {
+        const res = await apiGet('/api/logs');
+        syncApplicationId(res.applicationId);
+        renderQueues(res.queues);
+        renderLogs(res.logs);
+      } catch (e) {
+        if (!lastLogsSignature) {
+          document.getElementById('logsContainer').innerHTML =
+            `<div class="meta">加载日志失败：${escapeHtml(e.message || e)}</div>`;
+        }
+      } finally {
+        isFetchingLogs = false;
+      }
+    }
+
+    function pauseAutoRefreshFor(seconds = 6) {
+      if (manualPaused) return;
+      pauseUntil = Date.now() + seconds * 1000;
+      updatePollBadge();
+    }
+
+    function updatePollBadge() {
+      const pill = document.getElementById('pollStatus');
+      const txt = document.getElementById('pollStatusText');
+      const now = Date.now();
+
+      if (manualPaused) {
+        pill.classList.add('paused');
+        txt.textContent = '已手动暂停（点击恢复）';
+      } else if (now < pauseUntil) {
+        const left = Math.ceil((pauseUntil - now) / 1000);
+        pill.classList.add('paused');
+        txt.textContent = `选取/复制中，已暂停 ${left}s`;
+      } else {
+        pill.classList.remove('paused');
+        txt.textContent = '自动刷新中 (1s)';
+      }
+    }
+
+    // 跟踪 JSON 展开/收起状态（不影响自动刷新）
+    const logsContainer = document.getElementById('logsContainer');
+    logsContainer.addEventListener('toggle', (e) => {
+      const target = e.target;
+      if (target && target.tagName === 'DETAILS') {
+        const key = target.getAttribute('data-detail-key');
+        if (!key) return;
+        if (target.open) openDetailKeys.add(key);
+        else openDetailKeys.delete(key);
+      }
+    }, true);
+
+    // 鼠标拖拽划选或复制时暂停自动刷新 6 秒
+    let isPointerDownInLogs = false;
+    logsContainer.addEventListener('mousedown', (e) => {
+      if (e.target && e.target.closest && e.target.closest('summary')) return;
+      isPointerDownInLogs = true;
+    });
+    window.addEventListener('mouseup', () => {
+      isPointerDownInLogs = false;
+    });
+    logsContainer.addEventListener('mousemove', (e) => {
+      if (isPointerDownInLogs && e.buttons === 1) {
+        pauseAutoRefreshFor(6);
+      }
+    });
+    logsContainer.addEventListener('copy', () => {
+      pauseAutoRefreshFor(6);
+    });
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+      const node = sel.anchorNode;
+      if (node && logsContainer.contains(node)) {
+        pauseAutoRefreshFor(6);
+      }
+    });
+
+    // 点击状态徽标可手动切换暂停/恢复
+    document.getElementById('pollStatus').addEventListener('click', () => {
+      manualPaused = !manualPaused;
+      if (!manualPaused) {
+        pauseUntil = 0;
+        fetchLogsAndQueues(true);
+      }
+      updatePollBadge();
+    });
+
+    // 按钮交互
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      const text = document.getElementById('webhookUrl').textContent;
+      if (!text || text.includes('加载中') || text.includes('失败')) return;
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '已复制 ✓';
+      setTimeout(() => (btn.textContent = '复制部署地址'), 1500);
+    });
+
+    document.getElementById('renewBtn').addEventListener('click', async () => {
+      if (!confirm('重新生成后，原部署地址将失效，需要把新地址重新贴回小度开放平台，确定继续？')) return;
+      const btn = document.getElementById('renewBtn');
+      btn.disabled = true;
+      btn.textContent = '正在重新生成...';
+      try {
+        const res = await apiPost('/api/token/renew', {});
+        currentPat = res.pat;
+        renderWebhookUrl();
+        showTokenError('');
+      } catch (e) {
+        showTokenError(`重新生成 Token 失败：${e.message || e}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '重新生成永久Token';
+      }
+    });
+
+    document.getElementById('saveCfgBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('saveCfgBtn');
+      const publicBaseUrl = document.getElementById('publicBaseUrl').value.trim();
+      const songKeywords = document.getElementById('songKeywords').value.trim() || '歌曲';
+      const playlistKeywords = document.getElementById('playlistKeywords').value.trim() || '歌单';
+      const artistKeywords = document.getElementById('artistKeywords').value.trim() || '歌手';
+
+      btn.disabled = true;
+      try {
+        const res = await apiPost('/api/config', {
+          publicBaseUrl,
+          songKeywords,
+          playlistKeywords,
+          artistKeywords,
+        });
+        document.getElementById('publicBaseUrl').value = res.config.publicBaseUrl;
+        document.getElementById('songKeywords').value = res.config.songKeywords;
+        document.getElementById('playlistKeywords').value = res.config.playlistKeywords;
+        document.getElementById('artistKeywords').value = res.config.artistKeywords;
+        renderWebhookUrl();
+        btn.textContent = '已保存 ✓';
+        setTimeout(() => (btn.textContent = '保存配置'), 1500);
+      } catch (e) {
+        alert(`保存失败：${e.message || e}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('publicBaseUrl').addEventListener('input', renderWebhookUrl);
+    ['songKeywords', 'playlistKeywords', 'artistKeywords'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateGuideLink);
+    });
+
+    document.getElementById('clearLogsBtn').addEventListener('click', async () => {
+      await apiPost('/api/logs/clear', {});
+      lastLogsSignature = '';
+      openDetailKeys.clear();
+      await fetchLogsAndQueues(true);
+    });
+
+    document.getElementById('clearQueueBtn').addEventListener('click', async () => {
+      await apiPost('/api/queues/clear', {});
+      lastQueuesSignature = '';
+      await fetchLogsAndQueues(true);
+    });
+
+    // 初始化与每秒自动刷新
+    loadStatus();
+    fetchLogsAndQueues(true);
+    updatePollBadge();
+    setInterval(() => {
+      updatePollBadge();
+      fetchLogsAndQueues(false);
+    }, 1000);
+  </script>
+</body>
+</html>
