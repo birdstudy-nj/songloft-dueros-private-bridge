@@ -1,0 +1,18 @@
+{
+  "name": "dueros-private-bridge",
+  "version": "0.3.0",
+  "description": "让小度音箱播放Songloft中的音乐",
+  "private": true,
+  "scripts": {
+    "build": "songloft-plugin build",
+    "dev": "songloft-plugin dev",
+    "validate": "songloft-plugin validate",
+    "publish:release": "songloft-plugin publish"
+  },
+  "devDependencies": {
+    "@songloft/plugin-sdk": "^2.28.0",
+    "@songloft/client-sdk": "^2.28.0",
+    "@songloft/plugin-builder": "^2.28.0",
+    "typescript": "^5.7.0"
+  }
+}
