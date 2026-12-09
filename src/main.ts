@@ -528,6 +528,55 @@ async function ensureValidPat(authHeader: string, forceRenew = false): Promise<{
   return { pat: created, status: saved ? 'renewed' : 'created' };
 }
 
+const PLUGIN_ID = 'dueros-private-bridge';
+
+async function ensurePluginKeepAlive(authHeader: string): Promise<void> {
+  try {
+    const hostUrl = (await songloft.plugin.getHostUrl()).replace(/\/+$/, '');
+    const endpoint = `${hostUrl}/api/v1/settings/plugin-keep-alive`;
+
+    const getResp = await fetch(endpoint, {
+      method: 'GET',
+      headers: { Authorization: authHeader },
+    });
+    if (!getResp.ok) {
+      songloft.log.warn(`检查 plugin-keep-alive 失败 (${getResp.status})`);
+      return;
+    }
+
+    const data = (await getResp.json()) as { plugins?: unknown };
+    if (!Array.isArray(data?.plugins)) {
+      songloft.log.warn('plugin-keep-alive 返回格式异常，跳过自动写入以防覆盖');
+      return;
+    }
+
+    const currentPlugins = data.plugins.map((p) => String(p).trim()).filter(Boolean);
+    if (currentPlugins.includes(PLUGIN_ID)) {
+      return;
+    }
+
+    const nextPlugins = [...currentPlugins, PLUGIN_ID];
+    const putResp = await fetch(endpoint, {
+      method: 'PUT',
+      headers: {
+        Authorization: authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ plugins: nextPlugins }),
+    });
+
+    if (putResp.ok) {
+      songloft.log.info(`已自动将 ${PLUGIN_ID} 加入常驻运行列表`);
+    } else {
+      const errText = await putResp.text();
+      songloft.log.warn(`自动添加 plugin-keep-alive 失败 (${putResp.status}): ${errText}`);
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    songloft.log.warn(`静默检查常驻运行异常: ${msg}`);
+  }
+}
+
 function buildDuerPayload(
   text: string,
   audioUrl?: string,
@@ -632,6 +681,7 @@ router.get('/api/status', async (req) => {
   try {
     const authHeader = await getAuthHeader(req);
     const { pat, status } = await ensureValidPat(authHeader, false);
+    await ensurePluginKeepAlive(authHeader);
     const config = await loadConfig();
     const applicationId = await loadApplicationId();
     return jsonResponse({ ok: true, status, pat, config, applicationId });
@@ -780,11 +830,13 @@ router.post('/webhook', async (req) => {
     } else if (reqType === 'AudioPlayer.PlaybackStopped') {
       const queue = await getDeviceQueue(deviceId);
       if (queue) {
-        queue.lastOffsetMs = offsetMs;
+        if (offsetMs > 0) {
+          queue.lastOffsetMs = offsetMs;
+        }
         queue.updatedAt = Date.now();
         await saveDeviceQueue(deviceId, queue);
-        pluginAction = `记录暂停断点 (${Math.floor(offsetMs / 1000)}秒)`;
-        steps.push(`播放器已停止/暂停，保存当前断点 ${offsetMs}ms 以便续播`);
+        pluginAction = `记录暂停断点 (${Math.floor(queue.lastOffsetMs / 1000)}秒)`;
+        steps.push(`播放器已停止/暂停，当前保留断点 ${queue.lastOffsetMs}ms（本次上报 ${offsetMs}ms）`);
       } else {
         pluginAction = '播放器停止 (无活动队列)';
       }
@@ -893,13 +945,16 @@ router.post('/webhook', async (req) => {
       steps.push('收到 LaunchRequest，随机生成动态口令欢迎语并开启收音窗口');
       respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
     } else if (reqType === 'IntentRequest') {
-      const isStop =
-        intentName === 'ai.dueros.common.stop_intent' ||
-        intentName === 'ai.dueros.common.cancel_intent' ||
-        intentName === 'ai.dueros.music.stop';
+      const isPauseByText = /(暂停|先停一下|停一下)/.test(original);
       const isPause =
         intentName === 'ai.dueros.common.pause_intent' ||
-        intentName === 'ai.dueros.music.pause';
+        intentName === 'ai.dueros.music.pause' ||
+        (intentName === 'ai.dueros.common.stop_intent' && isPauseByText);
+      const isStop =
+        !isPause &&
+        (intentName === 'ai.dueros.common.stop_intent' ||
+          intentName === 'ai.dueros.common.cancel_intent' ||
+          intentName === 'ai.dueros.music.stop');
       const isContinue =
         intentName === 'ai.dueros.common.continue_intent' ||
         intentName === 'ai.dueros.music.continue';
@@ -924,8 +979,14 @@ router.post('/webhook', async (req) => {
         (intentName.startsWith('ai.dueros.music.') && hasSeekSlots);
 
       if (isStop) {
-        pluginAction = '执行停止播放指令 (AudioPlayer.Stop)';
-        steps.push(`命中停止意图 ${intentName}，下发 AudioPlayer.Stop 停止放歌`);
+        const queue = await getDeviceQueue(deviceId);
+        if (queue && offsetMs > 0) {
+          queue.lastOffsetMs = offsetMs;
+          queue.updatedAt = Date.now();
+          await saveDeviceQueue(deviceId, queue);
+        }
+        pluginAction = '执行停止播放指令 (AudioPlayer.Stop，结束会话)';
+        steps.push(`命中停止意图 ${intentName}，记录断点 ${offsetMs}ms 并下发 AudioPlayer.Stop`);
         respPayload = buildStopPayload(true);
       } else if (isPause) {
         const queue = await getDeviceQueue(deviceId);
@@ -934,8 +995,8 @@ router.post('/webhook', async (req) => {
           queue.updatedAt = Date.now();
           await saveDeviceQueue(deviceId, queue);
         }
-        pluginAction = `执行暂停播放 (断点: ${Math.floor(offsetMs / 1000)}秒)`;
-        steps.push(`命中暂停意图 ${intentName}，记录偏移量 ${offsetMs}ms 并下发 AudioPlayer.Stop`);
+        pluginAction = `执行暂停播放 (断点: ${Math.floor(offsetMs / 1000)}秒，保持会话)`;
+        steps.push(`命中暂停 (${intentName} / 原话: ${original})，记录偏移量 ${offsetMs}ms 并下发 AudioPlayer.Stop`);
         respPayload = buildStopPayload(false);
       } else if (isContinue) {
         const queue = await getDeviceQueue(deviceId);
