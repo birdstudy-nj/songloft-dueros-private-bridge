@@ -2,14 +2,157 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>小度技能配置说明 - 小度私人桥接器</title>
   <style>
+    :root {
+      color-scheme: light;
+      --bg-page: #f4f6fa;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-code: #f1f5f9;
+      --bg-dock: rgba(255, 255, 255, 0.90);
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #1d4ed8;
+      --accent-soft-bg: rgba(37, 99, 235, 0.08);
+      --accent-soft-border: rgba(37, 99, 235, 0.28);
+      --accent-soft-hover: rgba(37, 99, 235, 0.14);
+
+      --step-grad: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+      --done-grad: linear-gradient(135deg, #10b981 0%, #059669 100%);
+
+      --slot-bg: rgba(239, 68, 68, 0.15);
+      --slot-text: #b91c1c;
+
+      --pill-ok-bg: #f0fdf4;
+      --pill-ok-border: #bbf7d0;
+      --pill-ok-text: #166534;
+      --pill-ok-code: #15803d;
+
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-accent: #f59e0b;
+      --warn-text: #92400e;
+
+      --info-bg: #eff6ff;
+      --info-border: #bfdbfe;
+      --info-accent: #2563eb;
+      --info-text: #1e40af;
+
+      --voice-bg: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      --say-bg: #ffffff;
+      --say-border: #93c5fd;
+
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-dock: 0 8px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg-page: #0b0f17;
+        --bg-surface: #131924;
+        --bg-elevated: #192130;
+        --bg-code: #1e293b;
+        --bg-dock: rgba(19, 25, 36, 0.90);
+        --border-subtle: #232f42;
+        --border-strong: #334155;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --accent-text: #93c5fd;
+        --accent-soft-bg: rgba(96, 165, 250, 0.12);
+        --accent-soft-border: rgba(96, 165, 250, 0.30);
+        --accent-soft-hover: rgba(96, 165, 250, 0.20);
+
+        --slot-bg: rgba(248, 113, 113, 0.22);
+        --slot-text: #fca5a5;
+
+        --pill-ok-bg: rgba(34, 197, 94, 0.12);
+        --pill-ok-border: rgba(74, 222, 128, 0.28);
+        --pill-ok-text: #86efac;
+        --pill-ok-code: #4ade80;
+
+        --warn-bg: rgba(245, 158, 11, 0.12);
+        --warn-border: rgba(251, 191, 36, 0.28);
+        --warn-accent: #f59e0b;
+        --warn-text: #fcd34d;
+
+        --info-bg: rgba(59, 130, 246, 0.12);
+        --info-border: rgba(96, 165, 250, 0.28);
+        --info-accent: #60a5fa;
+        --info-text: #bfdbfe;
+
+        --voice-bg: linear-gradient(135deg, #161f2e 0%, #17253d 100%);
+        --say-bg: #1e293b;
+        --say-border: rgba(96, 165, 250, 0.40);
+
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
+        --shadow-dock: 0 8px 32px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-page: #0b0f17;
+      --bg-surface: #131924;
+      --bg-elevated: #192130;
+      --bg-code: #1e293b;
+      --bg-dock: rgba(19, 25, 36, 0.90);
+      --border-subtle: #232f42;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-text: #93c5fd;
+      --accent-soft-bg: rgba(96, 165, 250, 0.12);
+      --accent-soft-border: rgba(96, 165, 250, 0.30);
+      --accent-soft-hover: rgba(96, 165, 250, 0.20);
+
+      --slot-bg: rgba(248, 113, 113, 0.22);
+      --slot-text: #fca5a5;
+
+      --pill-ok-bg: rgba(34, 197, 94, 0.12);
+      --pill-ok-border: rgba(74, 222, 128, 0.28);
+      --pill-ok-text: #86efac;
+      --pill-ok-code: #4ade80;
+
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.28);
+      --warn-accent: #f59e0b;
+      --warn-text: #fcd34d;
+
+      --info-bg: rgba(59, 130, 246, 0.12);
+      --info-border: rgba(96, 165, 250, 0.28);
+      --info-accent: #60a5fa;
+      --info-text: #bfdbfe;
+
+      --voice-bg: linear-gradient(135deg, #161f2e 0%, #17253d 100%);
+      --say-bg: #1e293b;
+      --say-border: rgba(96, 165, 250, 0.40);
+
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
+      --shadow-dock: 0 8px 32px rgba(0, 0, 0, 0.55);
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      color: #1f2937;
-      background: #f8fafc;
+      color: var(--text-primary);
+      background: var(--bg-page);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       line-height: 1.65;
     }
@@ -18,13 +161,14 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--bg-dock);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
       padding: 12px 20px;
     }
     .app-bar-inner {
-      max-width: 880px;
+      max-width: 820px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -36,6 +180,7 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
+      cursor: pointer;
     }
     .brand-icon {
       width: 32px;
@@ -47,60 +192,94 @@
       margin: 0;
       font-size: 18px;
       font-weight: 700;
-      color: #0f172a;
-    }
-    .sync-badge {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-    }
-    .sync-badge.warn {
-      background: #fff7ed;
-      color: #c2410c;
-      border-color: #fed7aa;
+      color: var(--text-primary);
     }
 
-    .main-content {
-      max-width: 880px;
-      margin: 0 auto;
-      padding: 20px 20px 56px;
-    }
-
-    .toc {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .toc a {
+    .btn-edit-skill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
       font-size: 12px;
       font-weight: 600;
-      color: #334155;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 999px;
-      padding: 5px 12px;
+      border-radius: 7px;
+      color: var(--accent-text);
+      border: 1px solid var(--accent-soft-border);
+      background: var(--accent-soft-bg);
       text-decoration: none;
       transition: all 0.15s ease;
     }
-    .toc a:hover {
-      color: #2563eb;
-      border-color: #93c5fd;
-      background: #eff6ff;
+    .btn-edit-skill:hover {
+      background: var(--accent-soft-hover);
+      border-color: var(--accent);
+    }
+
+    /* 主容器底部留足空间给悬浮栏 */
+    .main-content {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 18px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 顶部步骤进度条（进入具体步骤后展示） */
+    .step-progress-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .step-progress-bar.visible {
+      display: flex;
+    }
+    .progress-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+    .progress-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--step-grad);
+      transition: width 0.25s ease;
+    }
+
+    /* 面板切换 */
+    .step-panel {
+      display: none;
+      animation: panelFadeIn 0.2s ease;
+    }
+    .step-panel.active {
+      display: block;
+    }
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
       padding: 20px 22px;
-      margin-bottom: 18px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-      scroll-margin-top: 72px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
     }
     .step-head {
       display: flex;
@@ -112,7 +291,7 @@
       width: 28px;
       height: 28px;
       border-radius: 8px;
-      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      background: var(--step-grad);
       color: #ffffff;
       font-weight: 700;
       font-size: 14px;
@@ -121,48 +300,138 @@
       justify-content: center;
       flex-shrink: 0;
     }
+    .step-num.done {
+      background: var(--done-grad);
+    }
     .card h2 {
       margin: 0;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text-primary);
     }
     .card h3 {
-      margin: 16px 0 8px 0;
+      margin: 18px 0 8px 0;
       font-size: 14px;
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text-primary);
       padding-left: 8px;
-      border-left: 3px solid #2563eb;
+      border-left: 3px solid var(--accent);
     }
     .card p {
       margin: 8px 0;
       font-size: 14px;
-      color: #334155;
+      color: var(--text-secondary);
     }
 
+    /* 首页纵向线性步骤列表 */
+    .overview-intro {
+      margin: 0 0 14px 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .step-timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 4px 0;
+    }
+    .step-timeline::before {
+      content: "";
+      position: absolute;
+      left: 26px;
+      top: 26px;
+      bottom: 26px;
+      width: 2px;
+      background: var(--border-subtle);
+      z-index: 0;
+    }
+    .timeline-item {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+    .timeline-item:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft-bg);
+    }
+    .timeline-item:active {
+      transform: scale(0.995);
+    }
+    .timeline-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--step-grad);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 4px var(--bg-surface);
+    }
+    .timeline-dot.final {
+      background: var(--done-grad);
+    }
+    .timeline-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .timeline-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+    .timeline-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .timeline-arrow {
+      font-size: 18px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    /* 通用组件样式 */
     .ext-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
+      padding: 9px 14px;
       border-radius: 8px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
+      background: var(--accent-soft-bg);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-soft-border);
       font-size: 13px;
       font-weight: 600;
       text-decoration: none;
       word-break: break-all;
       transition: background 0.15s ease;
     }
-    .ext-link:hover { background: #dbeafe; }
+    .ext-link:hover { background: var(--accent-soft-hover); }
 
     .kv-list {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
-      margin: 10px 0 14px;
+      margin: 12px 0 14px;
     }
     .kv-item {
       display: flex;
@@ -171,35 +440,28 @@
       gap: 8px;
       padding: 10px 12px;
       border-radius: 8px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
       font-size: 13px;
     }
-    .kv-label {
-      color: #64748b;
-      font-size: 12px;
-    }
+    .kv-label { color: var(--text-muted); font-size: 12px; }
     .kv-val {
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text-primary);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
     .expr-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
       padding: 12px 14px;
-      margin: 10px 0 14px;
+      margin: 12px 0 14px;
     }
     .expr-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
       margin-bottom: 10px;
       font-size: 12px;
-      color: #64748b;
+      color: var(--text-muted);
     }
     .expr-list {
       display: flex;
@@ -211,38 +473,33 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 10px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      padding: 8px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
       font-size: 14px;
     }
-    .expr-kw {
-      color: #334155;
-      font-weight: 600;
+    .expr-text {
+      color: var(--text-primary);
+      font-weight: 400;
+      letter-spacing: 0;
     }
     .expr-slot {
-      display: inline-block;
-      padding: 1px 6px;
-      margin-left: 2px;
-      border-radius: 4px;
-      background: #fee2e2;
-      color: #b91c1c;
-      font-weight: 700;
-    }
-    .expr-tag {
-      font-size: 11px;
-      color: #64748b;
-      margin-left: 8px;
+      font-weight: 400;
+      margin: 0;
+      padding: 1px 0;
+      border-radius: 3px;
+      background: var(--slot-bg);
+      color: var(--slot-text);
     }
 
     .url-box {
       width: 100%;
       padding: 12px 14px;
       border-radius: 8px;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      color: #1d4ed8;
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent-text);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
       word-break: break-all;
@@ -255,104 +512,118 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      padding: 7px 14px;
+      padding: 8px 15px;
       font-size: 13px;
       font-weight: 600;
-      border-radius: 7px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
       cursor: pointer;
       user-select: none;
       transition: all 0.15s ease;
     }
-    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:hover { background: var(--bg-code); }
     .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary {
-      background: #2563eb;
+      background: var(--accent);
       color: #ffffff;
-      border-color: #2563eb;
+      border-color: var(--accent);
     }
-    .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-grad {
+      background: var(--step-grad);
+      color: #ffffff;
+      border: none;
+    }
+    .btn-grad:hover {
+      filter: brightness(1.07);
+      background: var(--step-grad);
+    }
     .btn-xs {
-      padding: 4px 9px;
+      padding: 4px 10px;
       font-size: 12px;
       border-radius: 6px;
     }
 
     .steps-ol {
-      margin: 10px 0;
+      margin: 8px 0 0 0;
       padding-left: 20px;
       font-size: 14px;
-      color: #334155;
+      color: var(--info-text);
     }
     .steps-ol li { margin-bottom: 8px; }
+    .steps-ol li:last-child { margin-bottom: 0; }
 
     .pill-group {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin: 10px 0 14px;
+      margin: 12px 0 14px;
     }
     .intent-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--pill-ok-bg);
+      border: 1px solid var(--pill-ok-border);
+      color: var(--pill-ok-text);
       font-size: 13px;
       font-weight: 600;
     }
     .intent-pill code {
       font-size: 11px;
-      color: #15803d;
+      color: var(--pill-ok-code);
       font-weight: 400;
     }
 
     .callout {
       padding: 12px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 13px;
       margin: 12px 0;
-      line-height: 1.6;
+      line-height: 1.65;
     }
     .callout-warn {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-left: 4px solid #f59e0b;
-      color: #92400e;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-left: 4px solid var(--warn-accent);
+      color: var(--warn-text);
     }
     .callout-info {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-left: 4px solid #2563eb;
-      color: #1e40af;
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      border-left: 4px solid var(--info-accent);
+      color: var(--info-text);
     }
 
     .shot-figure {
       margin: 14px 0;
       padding: 10px;
       border-radius: 10px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
     }
     .shot-figure img {
       display: block;
       width: 100%;
       height: auto;
       border-radius: 6px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-subtle);
       cursor: zoom-in;
       transition: opacity 0.15s ease;
     }
-    .shot-figure img:hover { opacity: 0.95; }
+    .shot-figure img:hover { opacity: 0.94; }
     .shot-caption {
       margin-top: 8px;
       font-size: 12px;
-      color: #64748b;
+      color: var(--text-muted);
       text-align: center;
     }
     .shot-missing {
@@ -360,31 +631,32 @@
       padding: 18px;
       text-align: center;
       font-size: 12px;
-      color: #94a3b8;
-      border: 1px dashed #cbd5e1;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
       border-radius: 6px;
-      background: #ffffff;
+      background: var(--bg-surface);
     }
 
     .voice-card {
-      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
-      border: 1px solid #bfdbfe;
+      background: var(--voice-bg);
+      border: 1px solid var(--accent-soft-border);
       border-radius: 10px;
       padding: 14px 16px;
-      margin: 10px 0;
+      margin: 12px 0;
     }
     .voice-step {
       display: flex;
       align-items: flex-start;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       font-size: 14px;
+      color: var(--text-primary);
     }
     .voice-step:last-child { margin-bottom: 0; }
     .voice-idx {
-      padding: 1px 7px;
+      padding: 2px 8px;
       border-radius: 6px;
-      background: #2563eb;
+      background: var(--accent);
       color: #ffffff;
       font-size: 12px;
       font-weight: 700;
@@ -395,20 +667,66 @@
       display: inline-block;
       padding: 1px 8px;
       border-radius: 6px;
-      background: #ffffff;
-      border: 1px solid #93c5fd;
-      color: #1d4ed8;
+      background: var(--say-bg);
+      border: 1px solid var(--say-border);
+      color: var(--accent-text);
       font-weight: 700;
-      margin: 0 2px;
+      margin: 2px;
     }
 
     code.inline {
       padding: 1px 6px;
       border-radius: 4px;
-      background: #f1f5f9;
-      color: #0f172a;
+      background: var(--bg-code);
+      color: var(--text-primary);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
+      font-size: 12px;
+    }
+
+    /* 底部悬浮导航栏 */
+    .floating-nav-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      pointer-events: none;
+    }
+    .floating-nav {
+      pointer-events: auto;
+      max-width: 788px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--bg-dock);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-dock);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .floating-nav .nav-btn {
+      min-width: 112px;
+      padding: 10px 16px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+    .floating-nav .nav-btn-full {
+      width: 100%;
+      padding: 11px 18px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+    .nav-center {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+      white-space: nowrap;
     }
 
     /* 图片放大灯箱 */
@@ -417,7 +735,7 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(15, 23, 42, 0.88);
       padding: 24px;
       align-items: center;
       justify-content: center;
@@ -428,33 +746,73 @@
       max-width: 96vw;
       max-height: 92vh;
       border-radius: 8px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     }
-
-    .btn-edit-skill {
+    /* 首页前置要求卡片 */
+    .prereq-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+    .prereq-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 10px 0;
+    }
+    .prereq-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prereq-item {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .prereq-item strong {
+      color: var(--text-primary);
+    }
+    .domain-examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .ex-tag {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 6px 12px;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
       font-size: 12px;
-      font-weight: 600;
-      border-radius: 7px;
-      color: #1d4ed8;
-      border: 1px solid #93c5fd;
-      background: #eff6ff;
-      text-decoration: none;
-      transition: all 0.15s ease;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    .btn-edit-skill:hover {
-      background: #dbeafe;
-      border-color: #2563eb;
+    .ex-ok {
+      background: var(--pill-ok-bg);
+      border: 1px solid var(--pill-ok-border);
+      color: var(--pill-ok-text);
+    }
+    .ex-no {
+      background: var(--slot-bg);
+      color: var(--slot-text);
     }
   </style>
 </head>
 <body>
   <header class="app-bar">
     <div class="app-bar-inner">
-      <div class="brand">
+      <div class="brand" id="brandHome" title="返回步骤首页">
         <img class="brand-icon" src="./static/icon.svg" alt="小度私人桥接器" />
         <h1>小度技能配置说明</h1>
       </div>
@@ -465,208 +823,325 @@
   </header>
 
   <main class="main-content">
-    <div class="callout callout-warn" style="margin-top:0; margin-bottom:16px;">
-      <strong>配置建议：</strong>首次配置强烈推荐使用该教程关键字，待全部调通测试成功后，再根据个人习惯自行修改。
+    <!-- 具体步骤中的顶部进度栏 -->
+    <div id="stepProgressBar" class="step-progress-bar">
+      <div class="progress-left">
+        <span id="progressLabel" class="progress-label">步骤 1 / 7</span>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+      <button id="backToOverviewBtn" class="btn btn-xs" type="button">返回目录</button>
     </div>
 
-    <nav class="toc">
-      <a href="#step1">1. 注册认证</a>
-      <a href="#step2">2. 创建技能</a>
-      <a href="#step3">3. 创建与引用意图</a>
-      <a href="#step4">4. 配置部署地址</a>
-      <a href="#step5">5. 真机与模拟测试</a>
-      <a href="#step6">6. 最终口令</a>
-    </nav>
-
-    <!-- 步骤 1 -->
-    <section id="step1" class="card">
-      <div class="step-head">
-        <span class="step-num">1</span>
-        <h2>注册百度开发者认证</h2>
+    <!-- 视图 0：首页概览（纵向线性步骤） -->
+    <section class="step-panel active" data-step="0">
+      <div class="prereq-card">
+        <div class="prereq-title">配置前须知</div>
+        <ul class="prereq-list">
+          <li class="prereq-item">
+            <strong>公网域名要求：</strong>Songloft 必须具备有效的 <strong>HTTPS 域名</strong>（不能用 HTTP 或纯 IP），且域名层级<strong>最多 3 层</strong>（<code class="inline">xx.xx.xx</code>，可带自定义端口）。
+            <div class="domain-examples">
+              <span class="ex-tag ex-ok">✓ https://xx.xx.xx:11333</span>
+              <span class="ex-tag ex-ok">✓ https://xx.xx</span>
+              <span class="ex-tag ex-no">✕ https://a.b.xx.xx（超3层）</span>
+              <span class="ex-tag ex-no">✕ http://... / 纯IP</span>
+            </div>
+          </li>
+          <li class="prereq-item">
+            <strong>关键字建议：</strong>首次配置强烈推荐使用教程中的关键字（<strong>技能名字、歌曲、歌单、歌手……</strong>），待全部调通测试成功后，再根据个人习惯自行修改。
+          </li>
+        </ul>
       </div>
-      <p>使用与你小度音箱绑定的<strong>同一个百度账号</strong>，完成小度开放平台个人开发者注册与认证：</p>
-      <p>
-        <a class="ext-link" href="https://dueros.baidu.com/didp/register/registerinfo" target="_blank" rel="noopener">
-          打开百度开发者认证页面 ↗
-        </a>
-      </p>
+
+      <div class="card">
+        <p class="overview-intro">共 6 个配置步骤 + 最终口令说明，按顺序一步步完成即可（点击任意步骤可直接进入）：</p>
+        <div class="step-timeline">
+          <button class="timeline-item" type="button" data-goto="1">
+            <span class="timeline-dot">1</span>
+            <div class="timeline-body">
+              <div class="timeline-title">注册百度开发者</div>
+              <div class="timeline-sub">使用绑定小度音箱的百度账号完成个人认证</div>
+            </div>
+            <span class="timeline-arrow">›</span>
+          </button>
+
+          <button class="timeline-item" type="button" data-goto="2">
+            <span class="timeline-dot">2</span>
+            <div class="timeline-body">
+              <div class="timeline-title">创建唤起口令</div>
+              <div class="timeline-sub">新建自定义技能并设置调用名称“个人应用”</div>
+            </div>
+            <span class="timeline-arrow">›</span>
+          </button>
+
+          <button class="timeline-item" type="button" data-goto="3">
+            <span class="timeline-dot">3</span>
+            <div class="timeline-body">
+              <div class="timeline-title">设置搜索口令（歌曲，歌单，歌手）</div>
+              <div class="timeline-sub">创建播放歌曲意图并标注通配槽位</div>
+            </div>
+            <span class="timeline-arrow">›</span>
+          </button>
+
+          <button class="timeline-item" type="button" data-goto="4">
+            <span class="timeline-dot">4</span>
+            <div class="timeline-body">
+              <div class="timeline-title">引用操作口令（上一首，下一首，暂停等）</div>
+              <div class="timeline-sub">勾选 6 项通用播放控制意图</div>
+            </div>
+            <span class="timeline-arrow">›</span>
+          </button>
+
+          <button class="timeline-item" type="button" data-goto="5">
+            <span class="timeline-dot">5</span>
+            <div class="timeline-body">
+              <div class="timeline-title">绑定 Songloft 地址</div>
+              <div class="timeline-sub">填入专属公网部署地址并保存</div>
+            </div>
+            <span class="timeline-arrow">›</span>
+          </button>
+
+          <button class="timeline-item" type="button" data-goto="6">
+            <span class="timeline-dot">6</span>
+            <div class="timeline-body">
+              <div class="timeline-title">启用及测试</div>
+              <div class="timeline-sub">开启真机技能调试模式并在网页模拟验证</div>
+            </div>
+            <span class="timeline-arrow">›</span>
+          </button>
+
+          <button class="timeline-item" type="button" data-goto="7">
+            <span class="timeline-dot final">✓</span>
+            <div class="timeline-body">
+              <div class="timeline-title">最终口令展示</div>
+              <div class="timeline-sub">查看日常唤醒与语音点歌完整口令</div>
+            </div>
+            <span class="timeline-arrow">›</span>
+          </button>
+        </div>
+      </div>
     </section>
 
-    <!-- 步骤 2 -->
-    <section id="step2" class="card">
-      <div class="step-head">
-        <span class="step-num">2</span>
-        <h2>创建百度技能</h2>
-      </div>
-      <p>
-        <a class="ext-link" href="https://dueros.baidu.com/dbp/bot/index#/addbot/0" target="_blank" rel="noopener">
-          打开创建技能页面 ↗
-        </a>
-      </p>
-      <div class="kv-list">
-        <div class="kv-item">
-          <div><div class="kv-label">技能类型</div><div class="kv-val">自定义</div></div>
+    <!-- 步骤 1：注册百度开发者 -->
+    <section class="step-panel" data-step="1">
+      <div class="card">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <h2>注册百度开发者</h2>
         </div>
-        <div class="kv-item">
-          <div><div class="kv-label">技能名称</div><div class="kv-val">Songloft</div></div>
-          <button class="btn btn-xs" type="button" data-copy="Songloft">复制</button>
-        </div>
-        <div class="kv-item">
-          <div><div class="kv-label">调用名称</div><div class="kv-val">个人应用</div></div>
-          <button class="btn btn-xs" type="button" data-copy="个人应用">复制</button>
+        <p>使用与你小度音箱绑定的<strong>同一个百度账号</strong>，完成小度开放平台个人开发者注册与认证：</p>
+        <p style="margin-top:14px;">
+          <a class="ext-link" href="https://dueros.baidu.com/didp/register/registerinfo" target="_blank" rel="noopener">
+            打开百度开发者认证页面 ↗
+          </a>
+        </p>
+        <div class="callout callout-info" style="margin-top:16px; margin-bottom:0;">
+          如果之前已经注册过小度开放平台账号，直接点击底部「下一步」进入创建环节即可。
         </div>
       </div>
-      <p style="font-size:13px; color:#64748b;">其它选项全部保持默认，点击创建即可。</p>
     </section>
 
-    <!-- 步骤 3 -->
-    <section id="step3" class="card">
-      <div class="step-head">
-        <span class="step-num">3</span>
-        <h2>创建意图</h2>
-      </div>
-      <p>点击左侧菜单 <strong>交互模型 → 意图</strong>，依次完成自定义意图与系统意图配置。</p>
-
-      <h3>3.1 自定义意图</h3>
-      <div class="kv-list">
-        <div class="kv-item">
-          <div><div class="kv-label">意图中文名</div><div class="kv-val">播放歌曲</div></div>
-          <button class="btn btn-xs" type="button" data-copy="播放歌曲">复制</button>
+    <!-- 步骤 2：创建唤起口令 -->
+    <section class="step-panel" data-step="2">
+      <div class="card">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <h2>创建唤起口令</h2>
         </div>
-        <div class="kv-item">
-          <div><div class="kv-label">意图标识名</div><div class="kv-val">play_song</div></div>
-          <button class="btn btn-xs" type="button" data-copy="play_song">复制</button>
-        </div>
-      </div>
-
-      <p>在「常用表达」输入框中，<strong>依次输入以下表达，每输入一行按一次回车</strong>（已按你在插件主页设置的口令自动生成）：</p>
-
-      <div class="expr-box">
-        <div class="expr-head">
-          <span>红色底纹部分即为接下来需要用鼠标划选并标注通配槽位的示例词</span>
-          <button id="copyAllExprBtn" class="btn btn-xs" type="button">复制全部表达</button>
-        </div>
-        <div id="exprList" class="expr-list"></div>
-      </div>
-
-      <figure class="shot-figure">
-        <img src="./static/guide/1.png" alt="选中示例词并引用系统词典" data-zoom />
-        <div class="shot-missing">未找到截图文件：<code>static/guide/1.png</code></div>
-        <figcaption class="shot-caption">图 1：鼠标选中“稻香”，在快捷菜单中点击“引用系统词典”（点击图片可放大）</figcaption>
-      </figure>
-
-      <div class="callout callout-info">
-        <strong>关键操作（标注通配槽位）：</strong>
-        <ol class="steps-ol" style="margin-bottom:0;">
-          <li>用鼠标选中第一行里的 <strong>「稻香」</strong>，在弹出的快捷菜单中点击 <strong>「引用系统词典」</strong>；在打开的新页面拉到最下面，选中 <code class="inline">@sys.wildcard-slot（通配槽位）</code>，长度范围填 <code class="inline">0</code> - <code class="inline">20</code>，点击 <strong>「保存」</strong>。</li>
-          <li>回到意图编辑页，用鼠标选中下一行里的 <strong>「刘德华」</strong>，此时快捷菜单里会直接出现 <code class="inline">@sys.wildcard-slot（通配槽位）</code>，选中它，长度范围填 <code class="inline">0</code> - <code class="inline">20</code>，点击 <strong>「确定」</strong>。</li>
-          <li>继续用鼠标选中 <strong>「张学友」</strong>（以及你配置的其它多口令行里的红色示例词），同样选中 <code class="inline">@sys.wildcard-slot（通配槽位）</code>，长度范围填 <code class="inline">0</code> - <code class="inline">20</code>，点击 <strong>「确定」</strong>。</li>
-          <li>其它选项无需修改，拉到页面最下方点击 <strong>「保存」</strong>。</li>
-        </ol>
-      </div>
-
-      <figure class="shot-figure">
-        <img src="./static/guide/2.png" alt="选择通配槽位并填写长度范围 0 到 20" data-zoom />
-        <div class="shot-missing">未找到截图文件：<code>static/guide/2.png</code></div>
-        <figcaption class="shot-caption">图 2：选中“刘德华”后直接选用 @sys.wildcard-slot，长度范围填写 0 - 20 并点确定</figcaption>
-      </figure>
-
-      <h3>3.2 引用系统意图</h3>
-      <p>再次点击左侧 <strong>交互模型 → 意图</strong>，点击蓝色按钮 <strong>「引用系统意图」</strong>，在「通用类意图」页勾选以下 5 项：</p>
-      <div class="pill-group">
-        <span class="intent-pill">下一个意图 <code>ai.dueros.common.next_intent</code></span>
-        <span class="intent-pill">停止意图 <code>ai.dueros.common.stop_intent</code></span>
-        <span class="intent-pill">暂停意图 <code>ai.dueros.common.pause_intent</code></span>
-        <span class="intent-pill">继续意图 <code>ai.dueros.common.continue_intent</code></span>
-        <span class="intent-pill">上一个意图 <code>ai.dueros.common.previous_intent</code></span>
-      </div>
-
-
-      <figure class="shot-figure">
-        <img src="./static/guide/3.png" alt="最终意图列表效果" data-zoom />
-        <div class="shot-missing">未找到截图文件：<code>static/guide/3.png</code></div>
-        <figcaption class="shot-caption">图 3：全部意图配置完成后的最终列表效果</figcaption>
-      </figure>
-    </section>
-
-    <!-- 步骤 4 -->
-    <section id="step4" class="card">
-      <div class="step-head">
-        <span class="step-num">4</span>
-        <h2>配置服务</h2>
-      </div>
-      <p>点击左侧 <strong>配置服务</strong>，在页面中部「服务部署 → 部署地址」中粘贴以下专属地址（已自动读取当前插件的永久 Token 地址），其它选项保持默认不用填，点击 <strong>「保存」</strong>：</p>
-      <div id="webhookUrlBox" class="url-box">尚未获取到部署地址，请从插件主页点击「小度技能配置说明」打开本页。</div>
-      <button id="copyUrlBtn" class="btn btn-primary" type="button">一键复制部署地址</button>
-    </section>
-
-    <!-- 步骤 5 -->
-    <section id="step5" class="card">
-      <div class="step-head">
-        <span class="step-num">5</span>
-        <h2>启用技能与测试</h2>
-      </div>
-
-      <h3>5.1 真机测试</h3>
-      <p>左侧点击 <strong>测试验证 → 真机测试</strong>，打开页面右侧的 <strong>「技能调试模式」</strong> 开关。</p>
-      <div class="callout callout-warn">
-        <strong>首次使用必做：</strong>开启开关后，必须对着你的小度音箱喊一次 <strong>「小度小度，开启技能调试模式」</strong>。只需喊这一次即可生效，以后使用不再需要重复喊。
-      </div>
-      <figure class="shot-figure">
-        <img src="./static/guide/4.png" alt="真机测试开启技能调试模式" data-zoom />
-        <div class="shot-missing">未找到截图文件：<code>static/guide/4.png</code></div>
-        <figcaption class="shot-caption">图 4：打开「技能调试模式」开关，并按提示对音箱说一次“开启技能调试模式”</figcaption>
-      </figure>
-
-      <h3>5.2 模拟测试</h3>
-      <p>左侧点击 <strong>测试验证 → 模拟测试</strong>，顶部设备类型选择 <strong>「无屏音箱」</strong>；在输入框中输入 <strong>「打开个人应用」</strong>，若收到回复 <strong>「成功连接Song Loft...」</strong> 说明已经打通成功。</p>
-      <figure class="shot-figure">
-        <img src="./static/guide/5.png" alt="模拟测试验证成功" data-zoom />
-        <div class="shot-missing">未找到截图文件：<code>static/guide/5.png</code></div>
-        <figcaption class="shot-caption">图 5：选择无屏音箱，输入“打开个人应用”收到成功连接提示即可开始点歌测试</figcaption>
-      </figure>
-    </section>
-
-    <!-- 步骤 6 -->
-    <section id="step6" class="card">
-      <div class="step-head">
-        <span class="step-num">6</span>
-        <h2>最终语音口令</h2>
-      </div>
-      <div class="callout callout-warn" style="margin-top:0;">
-        <strong>提醒：</strong>第一次使用自己创建的百度技能前，务必先对音箱喊一次 <strong>「小度小度，开启技能调试模式」</strong>。
-      </div>
-
-      <div class="voice-card">
-        <div class="voice-step">
-          <span class="voice-idx">6.1</span>
-          <div>对小度音箱喊：<span class="say">小度小度，打开个人应用</span></div>
-        </div>
-        <div class="voice-step">
-          <span class="voice-idx">6.2</span>
-          <div>听到小度音箱回复 <strong>「成功连接Song Loft...」</strong>，等待语音播报结束。</div>
-        </div>
-        <div class="voice-step">
-          <span class="voice-idx">6.3</span>
-          <div>
-            <strong>直接喊点播口令（此时不需要再喊“小度小度”）：</strong>
-            <span id="finalVoiceExamples"></span>
+        <p>打开新建技能页面，填入技能名称与语音唤起口令：</p>
+        <p>
+          <a class="ext-link" href="https://dueros.baidu.com/dbp/bot/index#/addbot/0" target="_blank" rel="noopener">
+            打开创建技能页面 ↗
+          </a>
+        </p>
+        <div class="kv-list">
+          <div class="kv-item">
+            <div><div class="kv-label">技能类型</div><div class="kv-val">自定义</div></div>
+          </div>
+          <div class="kv-item">
+            <div><div class="kv-label">技能名称</div><div class="kv-val">Songloft</div></div>
+            <button class="btn btn-xs" type="button" data-copy="Songloft">复制</button>
+          </div>
+          <div class="kv-item">
+            <div><div class="kv-label">调用名称（唤起口令）</div><div class="kv-val">个人应用</div></div>
+            <button class="btn btn-xs" type="button" data-copy="个人应用">复制</button>
           </div>
         </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:0;">其它选项全部保持默认，点击创建即可。</p>
       </div>
+    </section>
 
-      <p style="font-size:13px; color:#64748b; margin-bottom:0;">
-        播放过程中可直接对小度喊「下一首」「上一首」「暂停」「继续」「停止」进行控制。
-      </p>
+    <!-- 步骤 3：设置搜索口令（歌曲，歌单，歌手） -->
+    <section class="step-panel" data-step="3">
+      <div class="card">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <h2>设置搜索口令（歌曲，歌单，歌手）</h2>
+        </div>
+        <p>点击左侧菜单 <strong>交互模型 → 意图 → 创建意图</strong>，填入以下信息：</p>
+
+        <div class="kv-list">
+          <div class="kv-item">
+            <div><div class="kv-label">意图中文名</div><div class="kv-val">播放歌曲</div></div>
+            <button class="btn btn-xs" type="button" data-copy="播放歌曲">复制</button>
+          </div>
+          <div class="kv-item">
+            <div><div class="kv-label">意图标识名</div><div class="kv-val">play_song</div></div>
+            <button class="btn btn-xs" type="button" data-copy="play_song">复制</button>
+          </div>
+        </div>
+
+        <p>在「常用表达」输入框中，<strong>依次输入以下表达，每输入一行按一次回车</strong>：</p>
+
+        <div class="expr-box">
+          <div class="expr-head">
+            <span>红色底纹部分即为接下来需要用鼠标划选并标注通配槽位的示例词</span>
+          </div>
+          <div id="exprList" class="expr-list"></div>
+        </div>
+
+        <figure class="shot-figure">
+          <img src="./static/guide/1.png" alt="选中示例词并引用系统词典" loading="lazy" data-zoom />
+          <div class="shot-missing">未找到截图文件：<code>static/guide/1.png</code></div>
+          <figcaption class="shot-caption">图 1：鼠标选中“稻香”，在快捷菜单中点击“引用系统词典”（点击图片可放大）</figcaption>
+        </figure>
+
+        <div class="callout callout-info">
+          <strong>关键操作（标注通配槽位）：</strong>
+          <ol class="steps-ol">
+            <li>用鼠标选中第一行里的「稻香」，在弹出的快捷菜单中点击 <strong>「引用系统词典」</strong>；在打开的新页面拉到最下面，选中 <code class="inline">@sys.wildcard-slot（通配槽位）</code>，长度范围填 <code class="inline">0</code> - <code class="inline">20</code>，点击 <strong>「保存」</strong>。</li>
+            <li>回到意图编辑页，用鼠标选中下一行里的「刘德华」，此时快捷菜单里会直接出现 <code class="inline">@sys.wildcard-slot（通配槽位）</code>，选中它，长度范围填 <code class="inline">0</code> - <code class="inline">20</code>，点击 <strong>「确定」</strong>。</li>
+            <li>继续用鼠标选中「张学友」（以及你配置的其它多口令行里的底纹示例词），同样选中 <code class="inline">@sys.wildcard-slot（通配槽位）</code>，长度范围填 <code class="inline">0</code> - <code class="inline">20</code>，点击 <strong>「确定」</strong>。</li>
+            <li>其它选项无需修改，拉到页面最下方点击 <strong>「保存」</strong>。</li>
+          </ol>
+        </div>
+
+        <figure class="shot-figure" style="margin-bottom:0;">
+          <img src="./static/guide/2.png" alt="选择通配槽位并填写长度范围 0 到 20" loading="lazy" data-zoom />
+          <div class="shot-missing">未找到截图文件：<code>static/guide/2.png</code></div>
+          <figcaption class="shot-caption">图 2：选中“刘德华”后直接选用 @sys.wildcard-slot，长度范围填写 0 - 20 并点确定</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 步骤 4：引用操作口令（上一首，下一首，暂停等） -->
+    <section class="step-panel" data-step="4">
+      <div class="card">
+        <div class="step-head">
+          <span class="step-num">4</span>
+          <h2>引用操作口令（上一首，下一首，暂停等）</h2>
+        </div>
+        <p>点击左侧 <strong>交互模型 → 意图</strong>，点击蓝色按钮 <strong>「引用系统意图」</strong>，在「通用类意图」页勾选以下 6 项：</p>
+        <div class="pill-group">
+          <span class="intent-pill">下一个意图 <code>ai.dueros.common.next_intent</code></span>
+          <span class="intent-pill">停止意图 <code>ai.dueros.common.stop_intent</code></span>
+          <span class="intent-pill">暂停意图 <code>ai.dueros.common.pause_intent</code></span>
+          <span class="intent-pill">继续意图 <code>ai.dueros.common.continue_intent</code></span>
+          <span class="intent-pill">上一个意图 <code>ai.dueros.common.previous_intent</code></span>
+          <span class="intent-pill">选择意图 <code>ai.dueros.common.select_intent</code></span>
+        </div>
+
+        <figure class="shot-figure" style="margin-bottom:0;">
+          <img src="./static/guide/3.png" alt="最终意图列表效果" loading="lazy" data-zoom />
+          <div class="shot-missing">未找到截图文件：<code>static/guide/3.png</code></div>
+          <figcaption class="shot-caption">图 3：全部意图配置完成后的最终列表效果</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 步骤 5：绑定 Songloft 地址 -->
+    <section class="step-panel" data-step="5">
+      <div class="card">
+        <div class="step-head">
+          <span class="step-num">5</span>
+          <h2>绑定 Songloft 地址</h2>
+        </div>
+        <p>点击左侧 <strong>配置服务</strong>，在页面中部「服务部署」选 <strong>Web Service</strong>。在部署地址粘贴以下专属地址（已自动读取当前插件的永久 Token 地址），其它选项保持默认不用填，点击 <strong>「保存」</strong>：</p>
+        <div id="webhookUrlBox" class="url-box">尚未获取到部署地址，请从插件主页点击「小度技能配置说明」打开本页。</div>
+        <button id="copyUrlBtn" class="btn btn-primary" type="button">一键复制部署地址</button>
+      </div>
+    </section>
+
+    <!-- 步骤 6：启用及测试 -->
+    <section class="step-panel" data-step="6">
+      <div class="card">
+        <div class="step-head">
+          <span class="step-num">6</span>
+          <h2>启用及测试</h2>
+        </div>
+
+        <h3 style="margin-top:4px;">真机测试（开启调试模式）</h3>
+        <p>左侧点击 <strong>测试验证 → 真机测试</strong>，打开页面右侧的 <strong>「技能调试模式」</strong> 开关。</p>
+        <div class="callout callout-warn">
+          <strong>首次使用必做：</strong>开启开关后，必须对着你的小度音箱喊一次 <strong>「小度小度，开启技能调试模式」</strong>。只需喊这一次即可生效，以后使用不再需要重复喊。
+        </div>
+        <figure class="shot-figure">
+          <img src="./static/guide/4.png" alt="真机测试开启技能调试模式" loading="lazy" data-zoom />
+          <div class="shot-missing">未找到截图文件：<code>static/guide/4.png</code></div>
+          <figcaption class="shot-caption">图 4：打开「技能调试模式」开关，并按提示对音箱说一次“开启技能调试模式”</figcaption>
+        </figure>
+
+        <h3>模拟测试</h3>
+        <p>左侧点击 <strong>测试验证 → 模拟测试</strong>，顶部设备类型选择 <strong>「无屏音箱」</strong>；在输入框中输入 <strong>「打开个人应用」</strong>，若收到回复 <strong>「成功连接Song Loft...」</strong> 说明已经打通成功。</p>
+        <figure class="shot-figure" style="margin-bottom:0;">
+          <img src="./static/guide/5.png" alt="模拟测试验证成功" loading="lazy" data-zoom />
+          <div class="shot-missing">未找到截图文件：<code>static/guide/5.png</code></div>
+          <figcaption class="shot-caption">图 5：选择无屏音箱，输入“打开个人应用”收到成功连接提示即可开始点歌测试</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 步骤 7：最终口令展示 -->
+    <section class="step-panel" data-step="7">
+      <div class="card">
+        <div class="step-head">
+          <span class="step-num done">✓</span>
+          <h2>最终口令展示</h2>
+        </div>
+        <div class="callout callout-warn" style="margin-top:0;">
+          <strong>提醒：</strong>第一次使用自己创建的百度技能前，务必先对音箱喊一次 <strong>「小度小度，开启技能调试模式」</strong>。
+        </div>
+
+        <div class="voice-card">
+          <div class="voice-step">
+            <span class="voice-idx">第 1 步</span>
+            <div>对小度音箱喊：<span class="say">小度小度，打开个人应用</span></div>
+          </div>
+          <div class="voice-step">
+            <span class="voice-idx">第 2 步</span>
+            <div>听到小度音箱回复 <strong>「成功连接Song Loft...」</strong>，等待语音播报结束。</div>
+          </div>
+          <div class="voice-step">
+            <span class="voice-idx">第 3 步</span>
+            <div>
+              <strong>直接喊点播口令（此时不需要再喊“小度小度”）：</strong>
+              <span id="finalVoiceExamples"></span>
+            </div>
+          </div>
+        </div>
+
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:0;">
+          播放过程中可直接对小度喊「下一首」「上一首」「暂停」「继续」「停止」进行控制。
+        </p>
+      </div>
     </section>
   </main>
 
+  <!-- 悬浮底部导航栏 -->
+  <div class="floating-nav-wrap">
+    <div id="floatingNav" class="floating-nav"></div>
+  </div>
+
+  <!-- 图片放大灯箱 -->
   <div id="lightbox" class="lightbox" title="点击任意处关闭">
     <img id="lightboxImg" src="" alt="大图预览" />
   </div>
 
   <script>
     const STORAGE_KEY = 'dueros_bridge_guide_data';
+    const TOTAL_STEPS = 7;
+    let currentStep = 0;
 
     function parseKeywords(raw, fallback) {
       const list = String(raw || '')
@@ -683,8 +1158,16 @@
         .replace(/>/g, '&gt;');
     }
 
+    function applyTheme(preferredTheme) {
+      if (preferredTheme === 'dark' || preferredTheme === 'light') {
+        document.documentElement.dataset.theme = preferredTheme;
+      } else {
+        const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      }
+    }
+
     function loadGuideData() {
-      // 优先读取从主页传递过来的 URL Hash
       try {
         const hash = window.location.hash || '';
         if (hash.startsWith('#data=')) {
@@ -696,7 +1179,6 @@
         }
       } catch {}
 
-      // 其次读取 localStorage 缓存
       try {
         const cached = localStorage.getItem(STORAGE_KEY);
         if (cached) {
@@ -709,6 +1191,7 @@
         data: {
           webhookUrl: '',
           applicationId: '',
+          theme: '',
           songKeywords: '歌曲',
           playlistKeywords: '歌单',
           artistKeywords: '歌手',
@@ -752,17 +1235,72 @@
       }
     }
 
+    function renderStepUI() {
+      document.querySelectorAll('.step-panel').forEach((panel) => {
+        const step = Number(panel.getAttribute('data-step'));
+        panel.classList.toggle('active', step === currentStep);
+      });
+
+      const progressBar = document.getElementById('stepProgressBar');
+      const progressLabel = document.getElementById('progressLabel');
+      const progressFill = document.getElementById('progressFill');
+      const floatingNav = document.getElementById('floatingNav');
+
+      if (currentStep === 0) {
+        progressBar.classList.remove('visible');
+        floatingNav.innerHTML = `
+          <button id="navStartBtn" class="btn btn-grad nav-btn-full" type="button">
+            开始配置（第 1 步） →
+          </button>
+        `;
+        document.getElementById('navStartBtn').addEventListener('click', () => goToStep(1));
+      } else {
+        progressBar.classList.add('visible');
+        progressLabel.textContent = currentStep === TOTAL_STEPS
+          ? '最终口令展示'
+          : `步骤 ${currentStep} / ${TOTAL_STEPS - 1}`;
+        progressFill.style.width = `${Math.round((currentStep / TOTAL_STEPS) * 100)}%`;
+
+        const prevLabel = currentStep === 1 ? '← 返回目录' : '← 上一步';
+        const isLast = currentStep === TOTAL_STEPS;
+        const nextLabel = isLast
+          ? '返回步骤目录'
+          : currentStep === TOTAL_STEPS - 1
+            ? '查看最终口令 →'
+            : '下一步 →';
+        const centerText = isLast ? '配置完成' : `${currentStep} / ${TOTAL_STEPS}`;
+
+        floatingNav.innerHTML = `
+          <button id="navPrevBtn" class="btn nav-btn" type="button">${prevLabel}</button>
+          <span class="nav-center">${centerText}</span>
+          <button id="navNextBtn" class="btn ${isLast ? 'btn-primary' : 'btn-grad'} nav-btn" type="button">${nextLabel}</button>
+        `;
+
+        document.getElementById('navPrevBtn').addEventListener('click', () => goToStep(currentStep - 1));
+        document.getElementById('navNextBtn').addEventListener('click', () => {
+          goToStep(isLast ? 0 : currentStep + 1);
+        });
+      }
+    }
+
+    function goToStep(step) {
+      const target = Math.max(0, Math.min(TOTAL_STEPS, Number(step) || 0));
+      currentStep = target;
+      renderStepUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function initPage() {
       const { data } = loadGuideData();
 
-      // 有 applicationId 时显示右上角「编辑小度技能 ↗」
+      applyTheme(data.theme);
       renderEditSkillBtn(data.applicationId);
 
       const songKws = parseKeywords(data.songKeywords, '歌曲');
       const playlistKws = parseKeywords(data.playlistKeywords, '歌单');
       const artistKws = parseKeywords(data.artistKeywords, '歌手');
 
-      // 渲染 3.1 常用表达列表（不含后面的小字标签）
+      // 渲染步骤 3 常用表达列表（无加粗、无左侧空隙、无复制全部按钮）
       const expressions = [
         ...songKws.map((kw) => ({ kw, sample: '稻香' })),
         ...playlistKws.map((kw) => ({ kw, sample: '刘德华' })),
@@ -774,20 +1312,13 @@
         const fullText = `${item.kw}${item.sample}`;
         return `
           <div class="expr-row">
-            <div>
-              <span class="expr-kw">${escapeHtml(item.kw)}</span><span class="expr-slot">${escapeHtml(item.sample)}</span>
-            </div>
+            <span class="expr-text">${escapeHtml(item.kw)}<span class="expr-slot">${escapeHtml(item.sample)}</span></span>
             <button class="btn btn-xs" type="button" data-copy="${escapeHtml(fullText)}">复制</button>
           </div>
         `;
       }).join('');
 
-      document.getElementById('copyAllExprBtn').addEventListener('click', (e) => {
-        const all = expressions.map((x) => `${x.kw}${x.sample}`).join('\n');
-        copyText(all, e.currentTarget, '复制全部表达');
-      });
-
-      // 渲染 4 部署地址
+      // 渲染步骤 5 部署地址
       const urlBox = document.getElementById('webhookUrlBox');
       const copyUrlBtn = document.getElementById('copyUrlBtn');
       if (data.webhookUrl) {
@@ -797,17 +1328,22 @@
         });
       } else {
         copyUrlBtn.disabled = true;
-        copyUrlBtn.style.opacity = '0.55';
-        copyUrlBtn.style.cursor = 'not-allowed';
       }
 
-      // 渲染 6.3 最终口令示例
+      // 渲染最终口令示例
       const voiceEl = document.getElementById('finalVoiceExamples');
       voiceEl.innerHTML = `
         <span class="say">${escapeHtml(playlistKws[0])}王心凌</span>、
         <span class="say">${escapeHtml(artistKws[0])}王心凌</span> 或
         <span class="say">${escapeHtml(songKws[0])}彩虹的微笑</span>
       `;
+
+      // 绑定步骤跳转按钮
+      document.querySelectorAll('[data-goto]').forEach((btn) => {
+        btn.addEventListener('click', () => goToStep(Number(btn.getAttribute('data-goto'))));
+      });
+      document.getElementById('backToOverviewBtn').addEventListener('click', () => goToStep(0));
+      document.getElementById('brandHome').addEventListener('click', () => goToStep(0));
 
       // 绑定通用复制按钮
       document.querySelectorAll('[data-copy]').forEach((btn) => {
@@ -833,18 +1369,32 @@
       });
       lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') lightbox.classList.remove('open');
+        if (e.key === 'Escape') {
+          lightbox.classList.remove('open');
+        } else if (!lightbox.classList.contains('open')) {
+          if (e.key === 'ArrowRight' && currentStep < TOTAL_STEPS) goToStep(currentStep + 1);
+          if (e.key === 'ArrowLeft' && currentStep > 0) goToStep(currentStep - 1);
+        }
       });
+
+      renderStepUI();
     }
 
     initPage();
 
-    // 监听主页同步过来的最新 applicationId
+    // 监听系统暗黑模式及主页同步过来的最新数据
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        const { data } = loadGuideData();
+        if (!data.theme) applyTheme('');
+      });
+    }
     window.addEventListener('storage', (e) => {
       if (e.key === STORAGE_KEY && e.newValue) {
         try {
           const latest = JSON.parse(e.newValue);
           renderEditSkillBtn(latest.applicationId);
+          if (latest.theme) applyTheme(latest.theme);
         } catch {}
       }
     });
