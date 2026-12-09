@@ -1,18 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/songloft-org/plugin-toolchain/main/schemas/plugin.schema.json",
   "name": "小度私人桥接器",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "让小度音箱播放Songloft中的音乐",
   "author": "birdstudy-nj",
   "homepage": "",
   "license": "Apache-2.0",
-  "icon": "icon.svg",
+  "icon": "icon.png",
   "entryPath": "dueros-private-bridge",
   "main": "main.js",
   "minHostVersion": "1.3.0",
   "permissions": ["storage","songs.read","songs.write","playlists.read","playlists.write","command","fs","fs:music","websocket","tags.read","tags.write"],
   "updateUrl": "https://raw.githubusercontent.com/birdstudy-nj/dueros-private-bridge/main/plugin.json",
-  "download_url": "https://github.com/birdstudy-nj/songloft-dueros-private-bridge/releases/download/v0.3.0/dueros-private-bridge.jsplugin.zip",
+  "download_url": "https://github.com/birdstudy-nj/songloft-dueros-private-bridge/releases/download/v0.5.0/dueros-private-bridge.jsplugin.zip",
   "entryHash": "",
   "zipHash": ""
 }
