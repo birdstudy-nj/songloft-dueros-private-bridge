@@ -1,7 +1,7 @@
 {
   "name": "dueros-private-bridge",
-  "version": "0.5.0",
-  "description": "让小度音箱播放Songloft中的音乐",
+  "version": "0.6.0",
+  "description": "语音控制小度音箱播放Songloft中的音乐",
   "private": true,
   "scripts": {
     "build": "songloft-plugin build",
