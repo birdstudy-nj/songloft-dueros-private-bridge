@@ -3,6 +3,8 @@ import { jsonResponse, createRouter } from '@songloft/plugin-sdk';
 
 const router = createRouter();
 
+const PLUGIN_ID = 'dueros-private-bridge';
+
 const STORAGE_KEYS = {
   PAT: 'dueros_pat_info',
   CONFIG: 'dueros_config',
@@ -128,6 +130,22 @@ function buildDynamicReprompt(config: PluginConfig): string {
   const playlistKw = parseKeywordList(config.playlistKeywords, DEFAULT_KEYWORDS.playlist)[0];
   const artistKw = parseKeywordList(config.artistKeywords, DEFAULT_KEYWORDS.artist)[0];
   return `想听什么？可以直接说${songKw}加歌名、${playlistKw}加歌单名称或${artistKw}加歌手名字。`;
+}
+
+function buildExpectResponse(config?: PluginConfig): Array<{ type: 'PlainText'; text: string }> | undefined {
+  if (!config) return undefined;
+  const words = [
+    ...parseKeywordList(config.songKeywords, DEFAULT_KEYWORDS.song),
+    ...parseKeywordList(config.playlistKeywords, DEFAULT_KEYWORDS.playlist),
+    ...parseKeywordList(config.artistKeywords, DEFAULT_KEYWORDS.artist),
+  ];
+  const unique = Array.from(new Set(words)).filter(Boolean);
+  if (unique.length === 0) return undefined;
+  return unique.map((text) => ({ type: 'PlainText' as const, text }));
+}
+
+function buildPlayerInfo(song?: Pick<QueueSong, 'title' | 'artist' | 'duration'>) {
+  return undefined;
 }
 
 function getSlotValue(slots: any, name: string): string {
@@ -515,7 +533,7 @@ async function ensureValidPat(authHeader: string, forceRenew = false): Promise<{
       Authorization: authHeader,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ name: 'dueros-private-bridge' }),
+    body: JSON.stringify({ name: PLUGIN_ID }),
   });
 
   if (!createResp.ok) {
@@ -527,8 +545,6 @@ async function ensureValidPat(authHeader: string, forceRenew = false): Promise<{
   await songloft.storage.set(STORAGE_KEYS.PAT, created);
   return { pat: created, status: saved ? 'renewed' : 'created' };
 }
-
-const PLUGIN_ID = 'dueros-private-bridge';
 
 async function ensurePluginKeepAlive(authHeader: string): Promise<void> {
   try {
@@ -577,19 +593,33 @@ async function ensurePluginKeepAlive(authHeader: string): Promise<void> {
   }
 }
 
+// === DuerOS 官方规范响应构造器 ===
+
 function buildDuerPayload(
   text: string,
-  audioUrl?: string,
-  streamToken?: string,
-  offsetMs = 0,
-  repromptText = '想听什么歌？请直接说歌曲加歌名。',
+  options?: {
+    audioUrl?: string;
+    streamToken?: string;
+    offsetMs?: number;
+    repromptText?: string;
+    song?: Pick<QueueSong, 'title' | 'artist' | 'duration'>;
+    config?: PluginConfig;
+    sessionAttrs?: Record<string, unknown>;
+  },
 ) {
+  const audioUrl = options?.audioUrl;
   const isPlayingAudio = Boolean(audioUrl);
+  const offsetMs = options?.offsetMs ?? 0;
+  const repromptText = options?.repromptText || '想听什么歌？请直接说歌曲加歌名。';
+  const expectResponse = !isPlayingAudio ? buildExpectResponse(options?.config) : undefined;
+
   const response: Record<string, unknown> = {
+    directives: [],
     outputSpeech: { type: 'PlainText', text },
     card: { type: 'txt', content: text },
     shouldEndSession: false,
     expectSpeech: !isPlayingAudio,
+    needDetermine: false,
     fallBack: false,
   };
 
@@ -598,79 +628,169 @@ function buildDuerPayload(
       outputSpeech: { type: 'PlainText', text: repromptText },
     };
   } else {
+    const playerInfo = buildPlayerInfo(options?.song);
+    const audioItem: Record<string, unknown> = {
+      stream: {
+        url: audioUrl,
+        streamFormat: 'AUDIO_MP3',
+        token: options?.streamToken || String(Date.now()),
+        offsetInMilliSeconds: Math.max(0, Math.floor(offsetMs)),
+      },
+    };
+    if (playerInfo) {
+      audioItem.playerInfo = playerInfo;
+    }
     response.directives = [
       {
         type: 'AudioPlayer.Play',
         playBehavior: 'REPLACE_ALL',
-        audioItem: {
-          stream: {
-            url: audioUrl,
-            streamFormat: 'AUDIO_MP3',
-            token: streamToken || String(Date.now()),
-            offsetInMilliSeconds: Math.max(0, Math.floor(offsetMs)),
-          },
-        },
+        audioItem,
       },
     ];
   }
 
-  return { version: '2.0', response };
-}
-
-function buildSilentReplacePayload(audioUrl: string, streamToken: string, offsetMs = 0) {
   return {
     version: '2.0',
+    context: expectResponse ? { expectResponse } : {},
+    session: { attributes: options?.sessionAttrs || {} },
+    response,
+  };
+}
+
+function buildSilentReplacePayload(
+  audioUrl: string,
+  streamToken: string,
+  offsetMs = 0,
+  song?: Pick<QueueSong, 'title' | 'artist' | 'duration'>,
+  sessionAttrs: Record<string, unknown> = {},
+) {
+  const playerInfo = buildPlayerInfo(song);
+  const audioItem: Record<string, unknown> = {
+    stream: {
+      url: audioUrl,
+      streamFormat: 'AUDIO_MP3',
+      token: streamToken,
+      offsetInMilliSeconds: Math.max(0, Math.floor(offsetMs)),
+    },
+  };
+  if (playerInfo) {
+    audioItem.playerInfo = playerInfo;
+  }
+
+  return {
+    version: '2.0',
+    context: {},
+    session: { attributes: sessionAttrs },
     response: {
       shouldEndSession: false,
       expectSpeech: false,
+      needDetermine: false,
+      fallBack: false,
       directives: [
         {
           type: 'AudioPlayer.Play',
           playBehavior: 'REPLACE_ALL',
-          audioItem: {
-            stream: {
-              url: audioUrl,
-              streamFormat: 'AUDIO_MP3',
-              token: streamToken,
-              offsetInMilliSeconds: Math.max(0, Math.floor(offsetMs)),
-            },
-          },
+          audioItem,
         },
       ],
     },
   };
 }
 
-function buildEnqueuePayload(audioUrl: string, token: string, expectedPreviousToken: string) {
+function buildEnqueuePayload(
+  audioUrl: string,
+  token: string,
+  expectedPreviousToken: string,
+  song?: Pick<QueueSong, 'title' | 'artist' | 'duration'>,
+  sessionAttrs: Record<string, unknown> = {},
+) {
+  const playerInfo = buildPlayerInfo(song);
+  const audioItem: Record<string, unknown> = {
+    stream: {
+      url: audioUrl,
+      streamFormat: 'AUDIO_MP3',
+      token,
+      expectedPreviousToken,
+      offsetInMilliSeconds: 0,
+    },
+  };
+  if (playerInfo) {
+    audioItem.playerInfo = playerInfo;
+  }
+
   return {
     version: '2.0',
+    context: {},
+    session: { attributes: sessionAttrs },
     response: {
+      shouldEndSession: false,
+      expectSpeech: false,
+      needDetermine: false,
+      fallBack: false,
       directives: [
         {
           type: 'AudioPlayer.Play',
           playBehavior: 'ENQUEUE',
-          audioItem: {
-            stream: {
-              url: audioUrl,
-              streamFormat: 'AUDIO_MP3',
-              token,
-              expectedPreviousToken,
-              offsetInMilliSeconds: 0,
-            },
-          },
+          audioItem,
         },
       ],
     },
   };
 }
 
-function buildStopPayload(endSession = false) {
+function buildStopPayload(
+  endSession = false,
+  options?: {
+    text?: string;
+    expectSpeech?: boolean;
+    repromptText?: string;
+    config?: PluginConfig;
+    sessionAttrs?: Record<string, unknown>;
+  },
+) {
+  const expectSpeech = Boolean(!endSession && options?.expectSpeech);
+  const expectResponse = expectSpeech ? buildExpectResponse(options?.config) : undefined;
+  const response: Record<string, unknown> = {
+    shouldEndSession: endSession,
+    expectSpeech,
+    needDetermine: false,
+    fallBack: false,
+    directives: [{ type: 'AudioPlayer.Stop' }],
+  };
+
+  if (options?.text) {
+    response.outputSpeech = { type: 'PlainText', text: options.text };
+    response.card = { type: 'txt', content: options.text };
+  }
+
+  if (expectSpeech) {
+    response.reprompt = {
+      outputSpeech: {
+        type: 'PlainText',
+        text: options?.repromptText || '想听什么歌？请直接说歌曲加歌名。',
+      },
+    };
+  }
+
   return {
     version: '2.0',
+    context: expectResponse ? { expectResponse } : {},
+    session: { attributes: endSession ? {} : options?.sessionAttrs || {} },
+    response,
+  };
+}
+
+function buildEventAckPayload(sessionAttrs: Record<string, unknown> = {}, endSession = false) {
+  return {
+    version: '2.0',
+    context: {},
+    session: { attributes: endSession ? {} : sessionAttrs },
     response: {
+      directives: [],
       shouldEndSession: endSession,
       expectSpeech: false,
-      directives: [{ type: 'AudioPlayer.Stop' }],
+      needDetermine: false,
+      fallBack: false,
     },
   };
 }
@@ -763,6 +883,12 @@ router.post('/webhook', async (req) => {
     payload = { raw: String(req.body || '') };
   }
 
+  const rawSessionAttrs = payload?.session?.attributes;
+  const sessionAttrs: Record<string, unknown> =
+    rawSessionAttrs && typeof rawSessionAttrs === 'object' && !Array.isArray(rawSessionAttrs)
+      ? { ...rawSessionAttrs }
+      : {};
+
   const requestId: string = String(
     payload?.request?.requestId || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
   );
@@ -775,7 +901,11 @@ router.post('/webhook', async (req) => {
   const playerActivity: string = String(contextAudio.playActivity || '');
   const playerToken: string = String(contextAudio.token || '');
   const offsetMs: number = Number(
-    payload?.request?.offsetInMilliSeconds ?? contextAudio.offsetInMilliSeconds ?? 0,
+    payload?.request?.offsetInMilliSeconds ??
+      payload?.request?.offsetInMilliSecond ??
+      contextAudio.offsetInMilliSeconds ??
+      contextAudio.offsetInMilliSecond ??
+      0,
   );
 
   const errObj = payload?.request?.error || {};
@@ -790,7 +920,9 @@ router.post('/webhook', async (req) => {
   const steps: string[] = [];
   let sentAudioUrl = '';
   let sentSpeechText = '';
-  let respPayload: Record<string, unknown> = buildDuerPayload('我没太听懂，请再说一次想听的歌。');
+  let respPayload: Record<string, unknown> = buildDuerPayload('我没太听懂，请再说一次想听的歌。', {
+    sessionAttrs,
+  });
 
   try {
     const applicationId: string = String(
@@ -806,6 +938,10 @@ router.post('/webhook', async (req) => {
 
     if (reqType === 'AudioPlayer.PlaybackStarted') {
       const queue = await getDeviceQueue(deviceId);
+      if (reqToken) {
+        sessionAttrs.token = reqToken;
+        sessionAttrs.offsetInMilliSeconds = offsetMs > 0 ? offsetMs : 0;
+      }
       if (queue && reqToken) {
         const idx = queue.songs.findIndex((s) => s.token === reqToken);
         if (idx >= 0) {
@@ -818,7 +954,7 @@ router.post('/webhook', async (req) => {
           await saveDeviceQueue(deviceId, queue);
           pluginAction = `成功起播 [${idx + 1}/${queue.songs.length}] ${cur.title}`;
           steps.push(`音箱确认开始播放 #${idx + 1}《${cur.title}》(songId: ${cur.id})`);
-          steps.push('已重置重试/失败计数');
+          steps.push('已重置重试/失败计数，并保持会话');
         } else {
           pluginAction = `起播成功 (token: ${reqToken})`;
           steps.push(`收到起播回调 token=${reqToken}，不在当前队列列表中`);
@@ -826,21 +962,25 @@ router.post('/webhook', async (req) => {
       } else {
         pluginAction = `起播成功 (token: ${reqToken})`;
       }
-      respPayload = { version: '2.0', response: {} };
+      respPayload = buildEventAckPayload(sessionAttrs, false);
     } else if (reqType === 'AudioPlayer.PlaybackStopped') {
       const queue = await getDeviceQueue(deviceId);
+      if (reqToken) {
+        sessionAttrs.token = reqToken;
+      }
       if (queue) {
         if (offsetMs > 0) {
           queue.lastOffsetMs = offsetMs;
         }
+        sessionAttrs.offsetInMilliSeconds = queue.lastOffsetMs;
         queue.updatedAt = Date.now();
         await saveDeviceQueue(deviceId, queue);
-        pluginAction = `记录暂停断点 (${Math.floor(queue.lastOffsetMs / 1000)}秒)`;
-        steps.push(`播放器已停止/暂停，当前保留断点 ${queue.lastOffsetMs}ms（本次上报 ${offsetMs}ms）`);
+        pluginAction = `记录暂停断点 (${Math.floor(queue.lastOffsetMs / 1000)}秒，保持会话)`;
+        steps.push(`播放器已暂停/停止，当前保留断点 ${queue.lastOffsetMs}ms（本次上报 ${offsetMs}ms）`);
       } else {
         pluginAction = '播放器停止 (无活动队列)';
       }
-      respPayload = { version: '2.0', response: {} };
+      respPayload = buildEventAckPayload(sessionAttrs, false);
     } else if (reqType === 'AudioPlayer.PlaybackNearlyFinished') {
       const queue = await getDeviceQueue(deviceId);
       if (queue && reqToken) {
@@ -849,7 +989,7 @@ router.post('/webhook', async (req) => {
         if (nextSong) {
           const baseUrl = queue.baseUrl || (await resolvePublicBaseUrl(req, config));
           sentAudioUrl = makeAudioUrl(baseUrl, nextSong.id, token);
-          respPayload = buildEnqueuePayload(sentAudioUrl, nextSong.token, reqToken);
+          respPayload = buildEnqueuePayload(sentAudioUrl, nextSong.token, reqToken, nextSong, sessionAttrs);
           pluginAction = `无缝预加载下一首 [${idx + 2}/${queue.songs.length}] ${nextSong.title}`;
           steps.push(
             `当前 #${idx + 1} 即将播完，下发 ENQUEUE 预加载 #${idx + 2}《${nextSong.title}》(id: ${nextSong.id})`,
@@ -857,11 +997,11 @@ router.post('/webhook', async (req) => {
         } else {
           pluginAction = '即将播完 (已是队列最后一首，不追加)';
           steps.push('当前已是队列末尾，等待 PlaybackFinished 播报结束提示');
-          respPayload = { version: '2.0', response: {} };
+          respPayload = buildEventAckPayload(sessionAttrs, false);
         }
       } else {
         pluginAction = '即将播完 (无匹配队列)';
-        respPayload = { version: '2.0', response: {} };
+        respPayload = buildEventAckPayload(sessionAttrs, false);
       }
     } else if (reqType === 'AudioPlayer.PlaybackFinished') {
       const queue = await getDeviceQueue(deviceId);
@@ -871,16 +1011,20 @@ router.post('/webhook', async (req) => {
         if (isLast) {
           await clearDeviceQueue(deviceId);
           sentSpeechText = `${queue.label}已全部播放完毕，还想听什么？`;
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
           pluginAction = '队列全部播完，下发结束提示语';
           steps.push(`最后一首 #${idx + 1} 播放完毕，已清空设备队列并播报提示`);
         } else {
           pluginAction = `单曲播完 [#${idx + 1}]，切向已预加载的下一首`;
-          respPayload = { version: '2.0', response: {} };
+          respPayload = buildEventAckPayload(sessionAttrs, false);
         }
       } else {
         pluginAction = '单曲自然播完';
-        respPayload = { version: '2.0', response: {} };
+        respPayload = buildEventAckPayload(sessionAttrs, false);
       }
     } else if (reqType === 'AudioPlayer.PlaybackFailed') {
       const baseUrl = await resolvePublicBaseUrl(req, config);
@@ -901,7 +1045,7 @@ router.post('/webhook', async (req) => {
           queue.updatedAt = Date.now();
           await saveDeviceQueue(deviceId, queue);
           sentAudioUrl = makeAudioUrl(baseUrl, curSong.id, token);
-          respPayload = buildSilentReplacePayload(sentAudioUrl, retryToken);
+          respPayload = buildSilentReplacePayload(sentAudioUrl, retryToken, 0, curSong, sessionAttrs);
           pluginAction = `[容错L1-原地重试] 重新拉取《${curSong.title}》(id:${curSong.id})`;
           steps.push(`首次失败，执行原地重试 (新token: ${retryToken})`);
           handled = true;
@@ -914,7 +1058,7 @@ router.post('/webhook', async (req) => {
           queue.updatedAt = Date.now();
           await saveDeviceQueue(deviceId, queue);
           sentAudioUrl = makeAudioUrl(baseUrl, nextSong.id, token);
-          respPayload = buildSilentReplacePayload(sentAudioUrl, nextSong.token);
+          respPayload = buildSilentReplacePayload(sentAudioUrl, nextSong.token, 0, nextSong, sessionAttrs);
           pluginAction = `[容错L2-跳下一首] 跳过失败曲，切至 #${curIdx + 2}《${nextSong.title}》(连跳:${queue.failCount}/3)`;
           steps.push(
             `重试后仍失败，自动跳过《${curSong?.title}》，切换至 #${curIdx + 2}《${nextSong.title}》(id:${nextSong.id})`,
@@ -930,30 +1074,41 @@ router.post('/webhook', async (req) => {
       if (!handled) {
         pluginAction = '播放失败且已达容错上限，停止续播';
         steps.push('未继续下发音频，避免死循环');
-        respPayload = { version: '2.0', response: {} };
+        respPayload = buildEventAckPayload(sessionAttrs, false);
       }
     } else if (reqType === 'SessionEndedRequest') {
       pluginAction = `对话窗口结束 (原因: ${errorType || '未知'})`;
       steps.push(`百度通知对话 Session 结束，reason=${errorType || 'NONE'}`);
-      respPayload = { version: '2.0', response: {} };
+      respPayload = buildEventAckPayload({}, true);
     } else if (reqType.startsWith('AudioPlayer.')) {
       pluginAction = `忽略播放器事件 (${reqType})`;
-      respPayload = { version: '2.0', response: {} };
+      respPayload = buildEventAckPayload(sessionAttrs, false);
     } else if (reqType === 'LaunchRequest') {
       sentSpeechText = buildDynamicWelcome(config);
       pluginAction = '技能唤醒成功，开麦等待点歌';
       steps.push('收到 LaunchRequest，随机生成动态口令欢迎语并开启收音窗口');
-      respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+      respPayload = buildDuerPayload(sentSpeechText, {
+        repromptText,
+        config,
+        sessionAttrs,
+      });
     } else if (reqType === 'IntentRequest') {
       const isPauseByText = /(暂停|先停一下|停一下)/.test(original);
+      const isExitByText = /(退出|关闭|再见|拜拜)/.test(original);
       const isPause =
         intentName === 'ai.dueros.common.pause_intent' ||
         intentName === 'ai.dueros.music.pause' ||
         (intentName === 'ai.dueros.common.stop_intent' && isPauseByText);
+      const isExit =
+        !isPause &&
+        (intentName === 'ai.dueros.common.cancel_intent' ||
+          ((intentName === 'ai.dueros.common.stop_intent' ||
+            intentName === 'ai.dueros.music.stop') &&
+            isExitByText));
       const isStop =
         !isPause &&
+        !isExit &&
         (intentName === 'ai.dueros.common.stop_intent' ||
-          intentName === 'ai.dueros.common.cancel_intent' ||
           intentName === 'ai.dueros.music.stop');
       const isContinue =
         intentName === 'ai.dueros.common.continue_intent' ||
@@ -978,16 +1133,34 @@ router.post('/webhook', async (req) => {
         intentName === 'ai.dueros.music.seek_to' ||
         (intentName.startsWith('ai.dueros.music.') && hasSeekSlots);
 
-      if (isStop) {
+      if (isExit) {
         const queue = await getDeviceQueue(deviceId);
         if (queue && offsetMs > 0) {
           queue.lastOffsetMs = offsetMs;
           queue.updatedAt = Date.now();
           await saveDeviceQueue(deviceId, queue);
         }
-        pluginAction = '执行停止播放指令 (AudioPlayer.Stop，结束会话)';
-        steps.push(`命中停止意图 ${intentName}，记录断点 ${offsetMs}ms 并下发 AudioPlayer.Stop`);
-        respPayload = buildStopPayload(true);
+        sentSpeechText = '已退出Song Loft';
+        pluginAction = '执行退出指令 (AudioPlayer.Stop，播报并结束会话)';
+        steps.push(`命中退出 (${intentName} / 原话: ${original})，记录断点 ${offsetMs}ms，播报退出提示并结束会话`);
+        respPayload = buildStopPayload(true, { text: sentSpeechText });
+      } else if (isStop) {
+        const queue = await getDeviceQueue(deviceId);
+        if (queue && offsetMs > 0) {
+          queue.lastOffsetMs = offsetMs;
+          queue.updatedAt = Date.now();
+          await saveDeviceQueue(deviceId, queue);
+        }
+        sentSpeechText = '已停止播放，还想听什么？';
+        pluginAction = '停止播放并留在个人应用 (开麦等待下次点歌)';
+        steps.push(`命中停止 (${intentName} / 原话: ${original})，记录断点 ${offsetMs}ms，停播并保持开麦留在技能内`);
+        respPayload = buildStopPayload(false, {
+          text: sentSpeechText,
+          expectSpeech: true,
+          repromptText,
+          config,
+          sessionAttrs,
+        });
       } else if (isPause) {
         const queue = await getDeviceQueue(deviceId);
         if (queue && offsetMs > 0) {
@@ -995,26 +1168,39 @@ router.post('/webhook', async (req) => {
           queue.updatedAt = Date.now();
           await saveDeviceQueue(deviceId, queue);
         }
+        if (offsetMs > 0) {
+          sessionAttrs.offsetInMilliSeconds = offsetMs;
+        }
         pluginAction = `执行暂停播放 (断点: ${Math.floor(offsetMs / 1000)}秒，保持会话)`;
         steps.push(`命中暂停 (${intentName} / 原话: ${original})，记录偏移量 ${offsetMs}ms 并下发 AudioPlayer.Stop`);
-        respPayload = buildStopPayload(false);
+        respPayload = buildStopPayload(false, { sessionAttrs });
       } else if (isContinue) {
         const queue = await getDeviceQueue(deviceId);
         const curSong = queue?.songs[queue.currentIndex];
         if (queue && curSong) {
           const baseUrl = queue.baseUrl || (await resolvePublicBaseUrl(req, config));
-          const resumeMs = queue.lastOffsetMs || offsetMs || 0;
+          const resumeMs = queue.lastOffsetMs || offsetMs || Number(sessionAttrs.offsetInMilliSeconds || 0);
           sentAudioUrl = makeAudioUrl(baseUrl, curSong.id, token);
           sentSpeechText = `继续播放${curSong.title}`;
           pluginAction = `断点续播《${curSong.title}》(从 ${formatClock(resumeMs)} 起)`;
           steps.push(
             `命中继续意图 ${intentName}，恢复 #${queue.currentIndex + 1}《${curSong.title}》，offset=${resumeMs}ms`,
           );
-          respPayload = buildDuerPayload(sentSpeechText, sentAudioUrl, curSong.token, resumeMs);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            audioUrl: sentAudioUrl,
+            streamToken: curSong.token,
+            offsetMs: resumeMs,
+            song: curSong,
+            sessionAttrs,
+          });
         } else {
           sentSpeechText = '当前没有暂停的歌曲，想听什么？';
           pluginAction = '请求继续播放，但无暂停队列';
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
         }
       } else if (isNext || isPrev) {
         const action = isNext ? 'next' : 'prev';
@@ -1025,18 +1211,30 @@ router.post('/webhook', async (req) => {
         if (!queue || queue.songs.length === 0) {
           sentSpeechText = '当前没有正在播放的列表，请先点一首歌。';
           pluginAction = `语音切歌 (${action}) 失败：无队列`;
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
         } else {
           const targetIdx = action === 'next' ? queue.currentIndex + 1 : queue.currentIndex - 1;
           if (targetIdx < 0) {
             sentSpeechText = '已经是第一首歌了。';
             pluginAction = '切上一首：已在队首';
-            respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              repromptText,
+              config,
+              sessionAttrs,
+            });
           } else if (targetIdx >= queue.songs.length) {
             await clearDeviceQueue(deviceId);
             sentSpeechText = `${queue.label}已全部播放完毕，还想听什么？`;
             pluginAction = '切下一首：已达队尾';
-            respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              repromptText,
+              config,
+              sessionAttrs,
+            });
           } else {
             const target = queue.songs[targetIdx];
             queue.currentIndex = targetIdx;
@@ -1049,7 +1247,12 @@ router.post('/webhook', async (req) => {
             sentSpeechText = `正在为你播放${target.title}`;
             pluginAction = `手动切歌至 [${targetIdx + 1}/${queue.songs.length}]《${target.title}》`;
             steps.push(`切换至 #${targetIdx + 1}《${target.title}》(id:${target.id})`);
-            respPayload = buildDuerPayload(sentSpeechText, sentAudioUrl, target.token);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              audioUrl: sentAudioUrl,
+              streamToken: target.token,
+              song: target,
+              sessionAttrs,
+            });
           }
         }
       } else if (isRepeat) {
@@ -1067,11 +1270,21 @@ router.post('/webhook', async (req) => {
           sentSpeechText = `重新为你播放${curSong.title}`;
           pluginAction = `重新播放当前曲目《${curSong.title}》`;
           steps.push(`命中重播意图 ${intentName}，从 0ms 重新播放《${curSong.title}》(新token: ${newToken})`);
-          respPayload = buildDuerPayload(sentSpeechText, sentAudioUrl, newToken, 0);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            audioUrl: sentAudioUrl,
+            streamToken: newToken,
+            offsetMs: 0,
+            song: curSong,
+            sessionAttrs,
+          });
         } else {
           sentSpeechText = '当前没有正在播放的歌曲，想听什么？';
           pluginAction = '请求重新播放，但无活动队列';
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
         }
       } else if (isSeek) {
         const queue = await getDeviceQueue(deviceId);
@@ -1084,7 +1297,11 @@ router.post('/webhook', async (req) => {
         if (!queue || !curSong) {
           sentSpeechText = '当前没有正在播放的歌曲。';
           pluginAction = '进度调节失败：无活动队列';
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
         } else {
           const baseUrl = queue.baseUrl || (await resolvePublicBaseUrl(req, config));
           const curOffset = offsetMs > 0 ? offsetMs : queue.lastOffsetMs || 0;
@@ -1128,7 +1345,7 @@ router.post('/webhook', async (req) => {
 
           sentAudioUrl = makeAudioUrl(baseUrl, curSong.id, token);
           pluginAction = `进度跳转《${curSong.title}》至 ${formatClock(targetMs)}`;
-          respPayload = buildSilentReplacePayload(sentAudioUrl, seekToken, targetMs);
+          respPayload = buildSilentReplacePayload(sentAudioUrl, seekToken, targetMs, curSong, sessionAttrs);
         }
       } else if (isFavorite) {
         const queue = await getDeviceQueue(deviceId);
@@ -1148,9 +1365,19 @@ router.post('/webhook', async (req) => {
           await saveDeviceQueue(deviceId, queue);
           sentAudioUrl = makeAudioUrl(baseUrl, curSong.id, token);
           steps.push(`播报提示后自动续播《${curSong.title}》(offset=${resumeMs}ms)`);
-          respPayload = buildDuerPayload(sentSpeechText, sentAudioUrl, resumeToken, resumeMs);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            audioUrl: sentAudioUrl,
+            streamToken: resumeToken,
+            offsetMs: resumeMs,
+            song: curSong,
+            sessionAttrs,
+          });
         } else {
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
         }
       } else if (externalHandlers[intentName]) {
         pluginAction = `转发给外部插件 (${externalHandlers[intentName]})`;
@@ -1164,13 +1391,13 @@ router.post('/webhook', async (req) => {
           const { text, audioUrl, songId } = resp.data as { text?: string; audioUrl?: string; songId?: number };
           sentSpeechText = text || '已执行';
           sentAudioUrl = audioUrl || '';
-          respPayload = buildDuerPayload(
-            sentSpeechText,
+          respPayload = buildDuerPayload(sentSpeechText, {
             audioUrl,
-            songId ? String(songId) : undefined,
-            0,
+            streamToken: songId ? String(songId) : undefined,
             repromptText,
-          );
+            config,
+            sessionAttrs,
+          });
         }
       } else if (
         intentName === 'play_song' ||
@@ -1187,22 +1414,38 @@ router.post('/webhook', async (req) => {
           sentSpeechText = `我没听懂。${repromptText}`;
           pluginAction = '兜底话术未命中口令，拦截防误搜';
           steps.push('收到 unknown_intent 且原话未以已配置口令开头，返回提示语');
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
         } else if (!keyword) {
           sentSpeechText = '我没听清想听什么，请再说一次。';
           pluginAction = '未提取到有效关键词，追问用户';
-          respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+          respPayload = buildDuerPayload(sentSpeechText, {
+            repromptText,
+            config,
+            sessionAttrs,
+          });
         } else if (action === 'playlist') {
           const result = await searchPlaylistSongs(keyword, token);
           if (!result) {
             sentSpeechText = `没有找到名为${keyword}的歌单，请换一个试试。`;
             pluginAction = `未找到歌单「${keyword}」`;
             steps.push(`查询 /api/v1/playlists?keyword=${keyword} 未匹配到歌单`);
-            respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              repromptText,
+              config,
+              sessionAttrs,
+            });
           } else if (result.songs.length === 0) {
             sentSpeechText = `歌单${result.playlistName}里还没有歌曲。`;
             pluginAction = `歌单「${result.playlistName}」为空`;
-            respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              repromptText,
+              config,
+              sessionAttrs,
+            });
           } else {
             const batchId = Date.now();
             const queueSongs: QueueSong[] = result.songs.map((s, idx) => ({
@@ -1228,7 +1471,12 @@ router.post('/webhook', async (req) => {
             sentSpeechText = `正在为你播放歌单${result.playlistName}，共${queueSongs.length}首，第一首${first.title}`;
             pluginAction = `歌单连播「${result.playlistName}」共${queueSongs.length}首 -> 首播《${first.title}》`;
             steps.push(`命中歌单「${result.playlistName}」，载入 ${queueSongs.length} 首歌，首播 id=${first.id}`);
-            respPayload = buildDuerPayload(sentSpeechText, sentAudioUrl, first.token);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              audioUrl: sentAudioUrl,
+              streamToken: first.token,
+              song: first,
+              sessionAttrs,
+            });
           }
         } else if (action === 'artist') {
           const songs = await searchSongsByArtist(keyword, token);
@@ -1236,7 +1484,11 @@ router.post('/webhook', async (req) => {
             sentSpeechText = `曲库里没有找到歌手${keyword}的歌曲，请换一位试试。`;
             pluginAction = `歌手搜索「${keyword}」无结果`;
             steps.push(`查询 /api/v1/songs?artist=${keyword} 返回 0 条记录`);
-            respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              repromptText,
+              config,
+              sessionAttrs,
+            });
           } else {
             const localCount = songs.filter((s) => s.type === 'local').length;
             const batchId = Date.now();
@@ -1271,7 +1523,12 @@ router.post('/webhook', async (req) => {
                 .map((s, i) => `#${i + 1} ${s.title}(id:${s.id},${s.type})`)
                 .join(' | ')}`,
             );
-            respPayload = buildDuerPayload(sentSpeechText, sentAudioUrl, first.token);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              audioUrl: sentAudioUrl,
+              streamToken: first.token,
+              song: first,
+              sessionAttrs,
+            });
           }
         } else {
           const songs = await searchSongsByKeyword(keyword, token);
@@ -1279,7 +1536,11 @@ router.post('/webhook', async (req) => {
             sentSpeechText = `曲库里没有找到${keyword}，请换一首试试。`;
             pluginAction = `曲库搜索「${keyword}」无结果`;
             steps.push(`查询 /api/v1/songs?keyword=${keyword} 返回 0 条记录`);
-            respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              repromptText,
+              config,
+              sessionAttrs,
+            });
           } else {
             const localCount = songs.filter((s) => s.type === 'local').length;
             const batchId = Date.now();
@@ -1317,14 +1578,23 @@ router.post('/webhook', async (req) => {
                 .map((s, i) => `#${i + 1} ${s.title}(id:${s.id},${s.type})`)
                 .join(' | ')}`,
             );
-            respPayload = buildDuerPayload(sentSpeechText, sentAudioUrl, first.token);
+            respPayload = buildDuerPayload(sentSpeechText, {
+              audioUrl: sentAudioUrl,
+              streamToken: first.token,
+              song: first,
+              sessionAttrs,
+            });
           }
         }
       } else {
         sentSpeechText = `暂时不支持这个指令。${repromptText}`;
         pluginAction = `未处理的意图: ${intentName}`;
         steps.push(`收到未绑定的意图 ${intentName}，返回提示并保持开麦`);
-        respPayload = buildDuerPayload(sentSpeechText, undefined, undefined, 0, repromptText);
+        respPayload = buildDuerPayload(sentSpeechText, {
+          repromptText,
+          config,
+          sessionAttrs,
+        });
       }
     }
   } catch (e) {
@@ -1336,7 +1606,7 @@ router.post('/webhook', async (req) => {
     pluginAction = '插件内部执行异常 (已捕获防退)';
     steps.push(`捕获异常: ${msg}`);
     sentSpeechText = '刚才查询出错了，请再说一次。';
-    respPayload = buildDuerPayload(sentSpeechText);
+    respPayload = buildDuerPayload(sentSpeechText, { sessionAttrs });
   }
 
   await appendLog({
@@ -1385,6 +1655,9 @@ async function onDeinit(): Promise<void> {
 }
 
 async function onHTTPRequest(req: HTTPRequest): Promise<HTTPResponse> {
+  if (String((req as { method?: string }).method || '').toUpperCase() === 'HEAD') {
+    return { statusCode: 204, headers: {}, body: '' };
+  }
   return await router.handle(req);
 }
 
